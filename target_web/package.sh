@@ -90,8 +90,8 @@ for ref in "${IMAGE_REFS[@]}"; do
   IMAGE_IDS+=("$image_id")
 done
 
-# 明确列举运行文件，包含宿主机使用的 IP 与域名校验器，避免遗漏离线依赖或带入私钥。
-FILES=(compose.yaml deploy.sh target_web.sh README.md scripts/generate-cert.sh
+# 宿主机的证书、升级配置与地址校验脚本随包校验，证书私钥留在部署目录。
+FILES=(compose.yaml deploy.sh target_web.sh README.md scripts/generate-cert.sh scripts/upgrade-hosts.sh
   frontend/docker-entrypoint.d/ip-origin.awk frontend/docker-entrypoint.d/site-domains.sh)
 for file in "${FILES[@]}"; do
   mkdir -p "$BUNDLE/$(dirname -- "$file")"

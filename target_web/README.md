@@ -89,6 +89,22 @@ TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build
 
 直接使用 Compose 时，上述环境变量须在同一终端保留，以便后端允许实际主站来源。通常使用 `target_web.sh up --host ...` 自动传入即可。
 
+### 升级
+
+在源码目录执行以下命令，即可将当前工作区的改动部署到前后端。
+
+```bash
+./target_web.sh upgrade
+```
+
+源码升级使用 `VERSION` 中的标签重新构建两个镜像，也可用 `TARGET_WEB_IMAGE_TAG` 指定标签。同一标签也会重新构建。现有容器在构建期间继续运行，构建成功后才准备证书并替换容器。切换期间会短暂中断，命令等待前后端都健康后才返回成功。
+
+离线升级时，先解压新包，再在**新包目录**执行同一命令。脚本校验包的完整性和架构，导入包内标签对应的两个镜像，并核对镜像 ID 后切换容器。
+
+两种升级方式默认沿用当前 Compose 项目已部署的 IP、主域名和外链测试域名。脚本优先读取前端容器，再从后端补齐缺失值。显式传入的 `--host`、`TARGET_WEB_MAIN_HOST` 和 `TARGET_WEB_LINKS_HOST` 可覆盖对应设置，`TARGET_WEB_HOST` 也可指定 IP，`--host` 优先。没有现有配置时，脚本检测宿主机 IPv4 并使用默认域名。
+
+证书取自脚本所在部署目录的 `certs/`。已有证书匹配且有效时直接复用。新包目录首次签发证书后，HTTPS 客户端需要信任新证书。
+
 ## 镜像编译与构建
 
 前后端共用一个发布版本。发布时只需在 `VERSION` 中写一行 `主版本.功能版本.修复版本`，例如 `1.0.0`。构建、源码启动和离线打包默认使用该值。Docker Desktop 的 Tag 列和两个镜像的 `org.opencontainers.image.version` 都显示构建时选定的标签。[版本文件](VERSION)
@@ -157,7 +173,7 @@ cd target-web-1.0.0-linux-amd64
 
 部署先校验包内文件、元数据、目标架构、两个域名及 Compose 配置，再导入镜像并核对镜像 ID，随后调用 `target_web.sh up --no-build`。本站 IP 自动检测失败时使用 `--host`。证书在解压目录的 `certs/` 生成或复用，两个容器健康后输出 HTTP 38080 和 HTTPS 38443 入口。
 
-部署镜像标签固定取包内元数据。首次部署使用 `deploy.sh` 导入镜像，域名取自当前环境或默认值。包内执行 `target_web.sh up` 使用已导入的镜像。域名解析与证书信任由访问设备配置。
+部署镜像标签固定取包内元数据。首次部署使用 `deploy.sh` 导入镜像，域名取自当前环境或默认值。包内执行 `target_web.sh up` 使用已导入的镜像。更新版本时，在新包目录执行 `target_web.sh upgrade`，导入新镜像并沿用已有部署地址。域名解析与证书信任由访问设备配置。
 
 ```bash
 ./target_web.sh status
@@ -165,7 +181,7 @@ cd target-web-1.0.0-linux-amd64
 ./target_web.sh down
 ```
 
-保留解压目录作为运行目录，前端通过只读挂载使用其中的证书。使用 `deploy.sh` 重新部署时，自定义 IP 与域名由调用方再次传入。
+保留解压目录作为运行目录，前端通过只读挂载使用其中的证书。后续升级时，Compose 在 `tools-target-web` 分组内替换容器。使用 `deploy.sh` 重新部署时，自定义 IP 与域名由调用方再次传入。
 
 ## 页面与 API
 
@@ -365,6 +381,7 @@ curl --noproxy '*' --cacert certs/fullchain.pem https://127.0.0.1:38443/healthz
 ## 管理与开发验证
 
 ```bash
+./target_web.sh upgrade
 ./target_web.sh status
 ./target_web.sh logs
 ./target_web.sh down

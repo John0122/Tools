@@ -8,15 +8,18 @@ die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 
 usage() {
   cat <<'EOF'
-用法：./target_web.sh [up|down|status|logs|cert] [--host <宿主机 IPv4>] [--no-build]
+用法：./target_web.sh [up|upgrade|down|status|logs|cert] [--host <宿主机 IPv4>] [--no-build]
 
   up      生成或复用证书，构建并启动容器（默认命令）
+  upgrade 使用当前源码或离线包更新前后端容器，等待两者健康
   down    停止并移除容器，保留证书
   status  查看容器状态
   logs    持续查看服务日志
   cert    重新生成证书；随后执行 up 使运行中的服务载入新证书
 
 up/cert 默认检测宿主机默认路由的 IPv4；多网卡时可用 --host 指定。
+upgrade 默认沿用已部署的 IP 与域名，--host 优先于 TARGET_WEB_HOST，也可用域名环境变量覆盖。
+源码升级按 VERSION 构建，离线升级校验并导入当前包的镜像。
 TARGET_WEB_MAIN_HOST 配置主域名，默认 www.tools-tw-main.com。
 TARGET_WEB_LINKS_HOST 配置外链测试域名，默认 www.tools-tw-links.com。
 IP 地址链接页使用宿主机 IPv4 和固定公网样例 https://1.1.1.1/cdn-cgi/trace。
@@ -70,12 +73,19 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 case "$command" in
-  up|cert) ;;
-  down|status|logs) [[ -z "$host" ]] || die "--host 仅用于 up/cert" ;;
+  up|upgrade|cert) ;;
+  down|status|logs) [[ -z "$host" ]] || die "--host 仅用于 up、upgrade 或 cert" ;;
   *) die "未知命令：$command（使用 --help 查看用法）" ;;
 esac
 
 [[ "$no_build" == false || "$command" == up ]] || die "--no-build 仅用于 up"
+
+# 离线升级从包完整性校验开始。deploy.sh 导入并核对镜像后用 up 启动，避免重复导入。
+if [[ "$command" == upgrade && -f "$ROOT/bundle.env" ]]; then
+  set -- --upgrade
+  if [[ -n "$host" ]]; then set -- "$@" --host "$host"; fi
+  exec bash "$ROOT/deploy.sh" "$@"
+fi
 
 # 离线包再次启动时沿用包内标签并跳过构建；只读取数据，不执行元数据文件。
 if [[ -f "$ROOT/bundle.env" ]]; then
@@ -96,7 +106,13 @@ if [[ "$command" != cert ]]; then
 fi
 
 case "$command" in
-  up|cert)
+  up|upgrade|cert)
+    if [[ "$command" == upgrade ]]; then
+      . "$ROOT/scripts/upgrade-hosts.sh"
+      inherit_upgrade_hosts "$ROOT" "$host"
+      host=$TARGET_WEB_HOST
+      printf '从当前源码升级到镜像标签 %s。\n' "$TARGET_WEB_IMAGE_TAG"
+    fi
     [[ -n "$host" ]] || host=$(detect_host)
     [[ -n "$host" ]] || die "无法检测宿主机 IPv4，请使用 --host <本地 IP> 指定"
     # 证书与页面共用同一个宿主机 IPv4，用户通过主域名进入站点。
@@ -108,8 +124,13 @@ case "$command" in
       printf '执行 ./target_web.sh up --host %s 使服务载入新证书。\n' "$host"
       exit 0
     fi
+    if [[ "$command" == upgrade ]]; then
+      # 先检查地址并构建两个镜像。构建失败时，运行容器和现有证书都可以继续使用。
+      printf '%s\n' "$host" | LC_ALL=C awk -f "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" || die "不是有效的 IPv4 地址：$host"
+      bash "$ROOT/build.sh"
+    fi
     bash "$ROOT/scripts/generate-cert.sh" "$host" "$ROOT/certs"
-    if [[ "$no_build" == false ]]; then bash "$ROOT/build.sh"; fi
+    if [[ "$command" == up && "$no_build" == false ]]; then bash "$ROOT/build.sh"; fi
     # 重建确保 IP 变化或证书续签后载入新文件，并等待健康检查通过。
     # 移除本 Compose 项目旧版 web 服务，释放端口供独立 frontend 使用。
     compose up -d --no-build --force-recreate --remove-orphans --wait --wait-timeout 60

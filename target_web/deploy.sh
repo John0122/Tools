@@ -4,22 +4,25 @@ set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 host=""
+upgrade=false
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
-用法：./deploy.sh [--host <宿主机 IPv4>]
+用法：./deploy.sh [--host <宿主机 IPv4>] [--upgrade]
 
 在 package.sh 生成的离线包内执行：校验文件与架构，导入两个镜像，生成或复用证书并启动。
---host    指定本站访问 IP，省略时检测默认路由 IPv4
+--host    指定本站访问 IP，优先于升级沿用的 IP 和自动检测结果
+--upgrade 由 target_web.sh upgrade 调用，沿用已有部署的 IP 与域名
 
 目标机器需要 Docker、Compose v2（支持 up --wait）、OpenSSL 和 sha256sum/shasum，无需 Go。
 镜像标签使用包内元数据。TARGET_WEB_MAIN_HOST 指定主域名，默认 www.tools-tw-main.com。
 TARGET_WEB_LINKS_HOST 指定外链测试域名，默认 www.tools-tw-links.com。
-服务管理：./target_web.sh status|logs|down。
+服务管理：./target_web.sh status|logs|down。升级时进入新包目录执行 ./target_web.sh upgrade。
 HELP
 }
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --upgrade) upgrade=true; shift ;;
     --host)
       [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || die "$1 需要 IPv4 参数"
       host=$2
@@ -70,6 +73,12 @@ case "$actual_arch" in
 esac
 [[ "$actual_arch" == "$ARCH" ]] || die "此包为 linux/$ARCH，目标 Docker 为 linux/$actual_arch；请重新打包匹配的架构"
 export TARGET_WEB_IMAGE_TAG="$VERSION"
+# 先校验包内脚本和 Compose 配置的完整性，再读取当前项目的部署地址。
+if [[ "$upgrade" == true ]]; then
+  . "$ROOT/scripts/upgrade-hosts.sh"
+  inherit_upgrade_hosts "$ROOT" "$host"
+  host=$TARGET_WEB_HOST
+fi
 # 已知地址时，在导入镜像前完成同一项 IPv4 校验并传入 Compose。
 if [[ -n "$host" ]]; then
   printf '%s\n' "$host" | LC_ALL=C awk -f "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" || die "不是有效的 IPv4 地址：$host"

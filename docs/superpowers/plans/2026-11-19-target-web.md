@@ -28,7 +28,7 @@
 
 **Files:** `target_web/scripts/generate-cert.sh`、`target_web/target_web.sh`、`target_web/tests/test_cert.py`
 
-**Interfaces:** `generate-cert.sh IPv4 证书目录 [--force]` 生成 `fullchain.pem` 和 `privkey.pem`；`target_web.sh up|down|status|logs|cert [--host IPv4]` 管理服务。
+**脚本接口**　`generate-cert.sh IPv4 证书目录 [--force]` 生成 `fullchain.pem` 和 `privkey.pem`。`target_web.sh` 提供 `up`、`upgrade`、`down`、`status`、`logs` 和 `cert`，其中 `up`、`upgrade` 和 `cert` 接受 `--host IPv4`。
 
 - [x] 编写证书行为测试，运行 `python3 -m unittest discover -s target_web/tests -v`，确认缺少实现时失败。
 - [x] 实现证书生成、复用、失配重建及宿主机地址检测。
