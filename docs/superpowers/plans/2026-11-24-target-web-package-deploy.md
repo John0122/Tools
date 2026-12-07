@@ -12,8 +12,8 @@
 
 ## 约束
 
-- 前端仍为一个镜像，后端仍为一个镜像；Go 8000 不发布。
-- 默认镜像标签 `local`，支持 `--version` 和 `--arch amd64|arm64`；不代替正式发布版本决策。
+- 构建、离线导出和部署校验使用 `tools-target-web-frontend:<标签>` 和 `tools-target-web-backend:<标签>`。Compose 项目 `tools-target-web` 下的容器名固定为 `tools-target-web-frontend` 和 `tools-target-web-backend`。Go 的 8000 端口仅在容器网络内监听。
+- `target_web/VERSION` 提供默认发布版本。构建和打包优先使用 `--version`，其次使用 `TARGET_WEB_IMAGE_TAG`，也支持 `--arch amd64|arm64`。离线部署使用包内 `bundle.env` 记录的实际标签。
 - 默认输出 `target_web/dist/target-web-<标签>-linux-<架构>.tar.gz`；已有同名包拒绝覆盖。
 - 白名单打包运行文件，不包含源码、开发缓存、现有证书和私钥。
 - 打包脚本支持 `--no-build` 导出已有镜像；部署无需 Go，不联网拉取业务镜像，不修改 hosts、代理或证书信任。

@@ -62,6 +62,7 @@ Tools/
     ├── frontend/             # 原生前端、Nginx 配置与前端 Dockerfile
     ├── backend/              # Go API 服务与后端 Dockerfile
     ├── scripts/              # 证书、分类页面与演示资源生成脚本
+    ├── VERSION               # 前后端镜像共用的发布版本号
     ├── build.sh              # 编译产物并构建前后端镜像
     ├── package.sh            # 构建并导出双镜像离线部署包
     ├── deploy.sh             # 校验、导入离线包并部署
@@ -72,7 +73,7 @@ Tools/
 
 将服务部署到另一台机器时，在 `target_web/` 运行 `./package.sh --arch amd64`，复制生成的压缩包，解压后运行 `./deploy.sh`；目标机器无需 Go。详见 [离线打包与部署](target_web/README.md#离线打包与部署)。
 
-镜像标签、目标架构、独立构建和运行已有镜像的方法见 [镜像编译与构建](target_web/README.md#镜像编译与构建)。
+发布版本在 `target_web/VERSION` 中维护，默认用于构建、源码启动和离线打包。临时指定标签或目标架构的用法见[镜像编译与构建](target_web/README.md#镜像编译与构建)。
 
 协作规范沿用 FutureConsole，并按本仓库调整：[仓库规范](AGENTS.md)、[前端规范](target_web/frontend/AGENTS.md)、[后端规范](target_web/backend/AGENTS.md)。
 

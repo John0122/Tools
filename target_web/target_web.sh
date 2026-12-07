@@ -23,7 +23,8 @@ up 未配置局域网入口时提示输入另一台设备的私有 IPv4，回车
 --lan-ip 仅用于 up，生成 https://<IPv4>:38443/，适合非交互部署。
 也可沿用 TARGET_WEB_LAN_IP_ORIGIN 指定 HTTP(S) 入口；非交互且未配置时跳过。
 --no-build 仅用于 up，直接使用本地已有的两个镜像；完整构建需要本机 Go。
-离线包中的 up 默认跳过构建；首次部署请使用 ./deploy.sh 导入镜像。
+源码部署使用 VERSION 中的镜像标签，可用 TARGET_WEB_IMAGE_TAG 覆盖。
+离线包中的 up 直接运行包内标签对应的镜像。首次部署请使用 ./deploy.sh 导入镜像。
 对外开放 HTTP：38080（映射 8080）、HTTPS：38443（映射 8443）；后端内部 API：8000。
 EOF
 }
@@ -124,6 +125,10 @@ if [[ -f "$ROOT/bundle.env" ]]; then
   [[ "$bundle_tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || die "离线包镜像标签无效，请重新解压完整部署包"
   export TARGET_WEB_IMAGE_TAG="$bundle_tag"
   if [[ "$command" == up ]]; then no_build=true; fi
+elif [[ "$command" != cert ]]; then
+  # 源码目录只读取一次标签，构建和 Compose 继承同一值。单独签发证书无需镜像。
+  TARGET_WEB_IMAGE_TAG=$(bash "$ROOT/build.sh" --print-tag)
+  export TARGET_WEB_IMAGE_TAG
 fi
 
 if [[ "$command" != cert ]]; then

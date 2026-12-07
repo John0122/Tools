@@ -5,7 +5,7 @@
 - 浏览器直接 fetch GET、HEAD、POST、PUT、PATCH、DELETE、OPTIONS。TRACE、CONNECT 通过 `POST /api/invoke` 由后端向自身固定接口发起真实 HTTP 请求；不得接受任意 URL、路径、请求头或其他方法。UI 明示代发及其内部 HTTP 链路。
 - 接口目录来自 `GET /api`，没有硬编码成功结果。点击后显示加载、状态码、往返耗时、响应头和正文；HEAD 无正文，CONNECT 501 保持原样。请求期间避免重复提交，设置超时，网络/HTTP 错误均可见并可重试。
 - 保留 Target Web 标题和蓝灰配色；桌面采用接口列表与结果双栏，窄屏顺序排列。按钮、状态、原始响应均采用原生语义及安全文本渲染。
-- Compose 使用 `frontend`、`backend` 服务。启动脚本通过 `--remove-orphans` 迁移旧 `web` 容器，保留证书目录及其他项目容器。
+- Compose 项目 `tools-target-web` 包含 `frontend` 和 `backend` 两个服务。从旧分组迁移时，先对 `target-web` 执行 `down --remove-orphans`，再启动新项目。证书目录挂载在宿主机上，可在同一运行目录复用。
 - 验证包括真实网络的后端代发测试、Go 竞态检查、两镜像隔离、HTTPS 外部入口、浏览器逐项点击和失败恢复。
 
 ## 构建与规范约定

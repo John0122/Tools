@@ -32,5 +32,5 @@
 
 - 当前没有 pnpm、ESLint、TypeScript 或前端打包脚本，不套用 FutureConsole 的框架检查命令。
 - JavaScript 基础语法检查可在本目录使用 `node --check js/app.js` 与 `node --check js/link-lab.js`（需已安装 Node.js）；不得为纯语法检查擅自安装依赖。
-- Nginx 配置修改后，在已有前端容器中可用 `docker compose -f ../compose.yaml exec -T frontend nginx -t` 检查语法；若容器未加载修改，则在获准重建后检查。
+- Nginx 配置修改后，在已有前端容器中可用 `TARGET_WEB_IMAGE_TAG="$(../build.sh --print-tag)" docker compose -f ../compose.yaml exec -T frontend nginx -t` 检查语法。若容器未加载修改，在获准重建后检查。
 - 实际构建镜像、启动服务和浏览器验证的授权遵循根目录规范；单个前端服务构建命令在 `target_web/` 中为 `./build.sh --frontend-only`。

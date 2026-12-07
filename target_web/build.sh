@@ -4,23 +4,24 @@
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-VERSION=${TARGET_WEB_IMAGE_TAG:-local}
+VERSION=${TARGET_WEB_IMAGE_TAG:-}
 ARCH=""
 MODE=all
-PRINT_BASE_IMAGES=false
+ACTION=build
 CONTEXT_DIR=""
 
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 info() { printf '%s\n' "$*"; }
 usage() {
   cat <<'HELP'
-用法：./build.sh [--version <标签>] [--arch amd64|arm64] [--frontend-only|--backend-only] [--base-images]
+用法：./build.sh [--version <标签>] [--arch amd64|arm64] [--frontend-only|--backend-only] [--print-tag|--base-images]
 
 默认在本机交叉编译 Go，整理原生前端文件，再构建两个独立运行镜像。
---version        镜像标签，默认 TARGET_WEB_IMAGE_TAG 或 local
+--version        临时镜像标签，默认读取 TARGET_WEB_IMAGE_TAG 或同目录的 VERSION
 --arch           Linux 目标架构，默认与当前 Docker 服务一致
 --frontend-only  只构建前端，不需要 Go
 --backend-only   只编译并构建后端
+--print-tag      输出本次使用的镜像标签，无需 Docker 或 Go
 --base-images    仅输出所选服务的基础镜像标签，不检查环境或构建
 HELP
 }
@@ -35,13 +36,20 @@ while [[ $# -gt 0 ]]; do
       [[ "$MODE" == all ]] || die "只能指定一种单服务构建模式"
       if [[ "$1" == --frontend-only ]]; then MODE=frontend; else MODE=backend; fi
       shift ;;
-    --base-images) PRINT_BASE_IMAGES=true; shift ;;
+    --print-tag|--base-images) ACTION=$1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "未知参数：$1" ;;
   esac
 done
+# 临时标签沿用 Docker 标签格式。VERSION 中的发布版本遵循仓库的三段式约定。
+if [[ -z "$VERSION" ]]; then
+  [[ -f "$ROOT/VERSION" && -r "$ROOT/VERSION" ]] || die "无法读取版本文件 $ROOT/VERSION"
+  VERSION=$(<"$ROOT/VERSION")
+  [[ "$VERSION" =~ ^(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}$ ]] || die "VERSION 应填写主版本.功能版本.修复版本，例如 1.0.0"
+fi
 [[ "$VERSION" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || die "镜像标签格式无效"
 [[ -z "$ARCH" || "$ARCH" == amd64 || "$ARCH" == arm64 ]] || die "目标架构必须为 amd64 或 arm64"
+if [[ "$ACTION" == --print-tag ]]; then printf '%s\n' "$VERSION"; exit 0; fi
 SERVICES=(backend frontend)
 if [[ "$MODE" != all ]]; then SERVICES=("$MODE"); fi
 
@@ -62,7 +70,7 @@ base_images() {
     ' "$ROOT/$service/Dockerfile"
   done | awk '!seen[$0]++'
 }
-if [[ "$PRINT_BASE_IMAGES" == true ]]; then base_images; exit 0; fi
+if [[ "$ACTION" == --base-images ]]; then base_images; exit 0; fi
 
 command -v docker >/dev/null 2>&1 || die "请先安装 Docker"
 docker info >/dev/null 2>&1 || die "无法连接 Docker 服务"
@@ -129,12 +137,14 @@ prepare_frontend() {
 # 两个服务先准备产物，再分别组装镜像；源码、证书、测试与规范文件不进入构建上下文。
 for service in "${SERVICES[@]}"; do "prepare_$service"; done
 for service in "${SERVICES[@]}"; do
+  # 单服务和双服务构建都使用部署所需的同一镜像命名规则。
+  image_ref="tools-target-web-$service:$VERSION"
   (
     # 避免环境变量选择另一份镜像存储，复用当前 Docker context 的默认 builder。
     unset BUILDX_BUILDER
     docker build --pull=false --platform "linux/$ARCH" \
       --build-arg "VERSION=$VERSION" --build-arg "COMMIT=$COMMIT" \
-      -f "$ROOT/$service/Dockerfile" -t "target-web-$service:$VERSION" "$CONTEXT_DIR/$service"
+      -f "$ROOT/$service/Dockerfile" -t "$image_ref" "$CONTEXT_DIR/$service"
   )
-  info "已构建：target-web-${service}:${VERSION}"
+  info "已构建：$image_ref"
 done

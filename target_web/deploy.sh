@@ -75,8 +75,9 @@ export TARGET_WEB_IMAGE_TAG="$VERSION"
 docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml" config --quiet
 printf '导入前后端镜像：标签 %s，linux/%s\n' "$VERSION" "$ARCH"
 docker image load --input "$ROOT/images.tar"
+# 按 Compose 使用的镜像名和包内标签核对导入结果。
 for service in frontend backend; do
-  ref="target-web-$service:$VERSION"
+  ref="tools-target-web-$service:$VERSION"
   expected=$FRONTEND_ID
   if [[ "$service" == backend ]]; then expected=$BACKEND_ID; fi
   # 与打包端选择同一平台，避免多平台镜像在两台机器上取到不同的详情。

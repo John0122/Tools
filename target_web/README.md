@@ -8,16 +8,18 @@
 
 ## 部署结构
 
+Docker Desktop 将前后端容器归入同一个 Compose 项目 `tools-target-web`。
+
 ```text
 浏览器 ── HTTP :38080 / HTTPS :38443 ── frontend（Nginx）
                               ├── 首页、/links/、/fixtures/
                               └── /api、/lab/、/healthz ── backend（Go :8000）
 ```
 
-| 服务 | 镜像 | 产物准备 | 监听与职责 |
-| --- | --- | --- | --- |
-| frontend | `target-web-frontend:local` | 整理 `frontend/` 静态文件 | 发布 38080→8080、38443→8443；静态文件、TLS、API 反向代理 |
-| backend | `target-web-backend:local` | 本机交叉编译 `backend/` | 仅在 Docker 网络内监听 8000；API 与受限代发接口 |
+| Compose 服务 | 镜像 | 固定容器名 | 产物准备 | 监听与职责 |
+| --- | --- | --- | --- | --- |
+| frontend | `tools-target-web-frontend:<标签>` | `tools-target-web-frontend` | 整理 `frontend/` 静态文件 | 发布 38080→8080、38443→8443，提供静态文件、TLS 和 API 反向代理 |
+| backend | `tools-target-web-backend:<标签>` | `tools-target-web-backend` | 本机交叉编译 `backend/` | 仅在 Docker 网络内监听 8000，提供 API 与受限代发接口 |
 
 外部通过 HTTP 38080 或 HTTPS 38443 访问页面和接口，两个入口提供相同内容，不强制跳转协议；容器内 HTTP 8080 同时用于健康检查。浏览器使用同源 `/api`，无需配置跨域。后端不包含源码、前端文件或本机 IP 证书/私钥，不发布宿主机端口。Nginx 通过 Docker DNS 自动跟踪后端容器地址变化。
 
@@ -39,9 +41,10 @@ target_web/
 │   ├── go.mod
 │   └── Dockerfile             # scratch 运行镜像，只复制二进制及公共 CA
 ├── scripts/generate-cert.sh
-├── tests/                    # 证书生命周期、域名列表与 IP 入口校验的单元测试
+├── tests/                     # 证书、域名、IP 入口与镜像标签的单元测试
 ├── certs/                     # 本地生成，不入库、不进入构建上下文
 ├── DESIGN.md                  # 页面设计约定
+├── VERSION                    # 前后端共用的发布版本号
 ├── build.sh                   # 本机编译、产物整理与双镜像构建
 ├── build/                     # 临时构建上下文，自动清理且不入库
 ├── package.sh                 # 构建并导出双镜像离线包
@@ -65,7 +68,13 @@ cd target_web
 
 脚本检测宿主机默认路由 IPv4；未配置局域网入口时，在交互终端提示输入另一套 target_web 的局域网 IPv4，回车可跳过。随后生成或复用证书，通过 `build.sh` 在本机编译并构建两个镜像，等待两个容器健康后输出访问地址。`--host` 指定证书中的访问 IP，`--lan-ip` 指定另一台设备的测试链接 IP；端口发布到宿主机所有接口。地址检测与手动输入目前使用 IPv4。
 
-从旧版单容器升级时，脚本的 `--remove-orphans` 会移除同一 Compose 项目中的旧 `web` 容器，释放端口。证书保留并复用。
+**从旧分组迁移。** 如果 Docker Desktop 中的分组仍为 `target-web`，先在原部署目录执行以下命令，停止并移除旧项目的容器，释放固定容器名及端口。这会短暂中断服务，宿主机上的 `certs/` 目录会保留。
+
+```bash
+TARGET_WEB_IMAGE_TAG="${TARGET_WEB_IMAGE_TAG:-local}" docker compose -p target-web -f compose.yaml down --remove-orphans
+```
+
+然后在含新配置的目录启动 `tools-target-web`。源码部署执行 `./target_web.sh up`，本地已有对应版本的两个镜像时可用 `./target_web.sh up --no-build`。离线部署执行新包内的 `./deploy.sh`。沿用原来的宿主机 IP 和域名配置。若部署命令通过 `-p` 或 `COMPOSE_PROJECT_NAME` 显式指定项目名，也将它设为 `tools-target-web`。
 
 直接使用 Compose 时，先准备镜像与证书：
 
@@ -74,12 +83,16 @@ export TARGET_WEB_HOST=192.168.5.10
 export TARGET_WEB_EXTERNAL_HOSTS=www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com
 ./build.sh
 ./target_web.sh cert --host "$TARGET_WEB_HOST"
-docker compose up -d --no-build --force-recreate --remove-orphans --wait
+TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build --force-recreate --remove-orphans --wait
 ```
 
 直接使用 Compose 时，上述环境变量须在同一终端保留，以便后端允许实际主站来源。通常使用 `target_web.sh up --host ...` 自动传入即可。
 
 ## 镜像编译与构建
+
+前后端共用一个发布版本。发布时只需在 `VERSION` 中写一行 `主版本.功能版本.修复版本`，例如 `1.0.0`。构建、源码启动和离线打包默认使用该值。Docker Desktop 的 Tag 列和两个镜像的 `org.opencontainers.image.version` 都显示构建时选定的标签。[版本文件](VERSION)
+
+构建和打包按 `--version`、环境变量 `TARGET_WEB_IMAGE_TAG`、`VERSION` 文件的顺序取第一个非空值。源码启动接受同一个环境变量。直接运行 Compose 时，用 `./build.sh --print-tag` 取出标签并传给 `TARGET_WEB_IMAGE_TAG`，如上面的启动命令所示。
 
 构建流程参考 FutureConsole 的 `deploy/build.sh`、`deploy/backend.Dockerfile`、`deploy/web.Dockerfile`：
 
@@ -93,7 +106,8 @@ docker compose up -d --no-build --force-recreate --remove-orphans --wait
 后端镜像没有 shell、Go 或 wget；健康检查由 `/server healthcheck` 请求本机 8000 端口完成。前端沿用 Nginx 主进程读取权限为 600 的 TLS 私钥，工作进程由官方配置以 nginx 用户运行。
 
 ```bash
-./build.sh                       # 构建两个镜像，默认标签 local
+./build.sh                       # 用 VERSION 中的发布版本构建两个镜像
+./build.sh --print-tag           # 查看本次会使用的标签，无需 Docker
 ./build.sh --frontend-only       # 只构建前端，无需 Go
 ./build.sh --backend-only        # 只编译、构建后端
 ./build.sh --arch amd64          # 指定 Linux 目标架构
@@ -104,13 +118,13 @@ docker compose up -d --no-build --force-recreate --remove-orphans --wait
 TARGET_WEB_IMAGE_TAG=dev-demo ./target_web.sh up --no-build --host 192.168.5.10
 ```
 
-Compose 只负责运行已构建镜像，设置 `pull_policy: never`，不从仓库拉取业务镜像。默认标签由 `TARGET_WEB_IMAGE_TAG` 指定，未设置时为 `local`；`--version` 只影响本次构建，使用其他标签启动时需设置同一个环境变量。不要直接将源码目录传给这两个 Dockerfile；请使用 `build.sh` 准备上下文。
+Compose 通过 `pull_policy: never` 使用本地已构建的镜像。构建时由 `build.sh` 为两个 Dockerfile 分别准备产物目录。
 
 ## 离线打包与部署
 
 `package.sh` 在构建机器生成离线压缩包，`deploy.sh` 在目标机器解压目录执行。运行包包含前后端两个镜像、Compose 配置、管理脚本、证书生成脚本、IP 与域名列表校验器和本说明；不包含 Go/前端源码、开发工具链、缓存及已有证书或私钥。静态页面及演示资源已包含在前端镜像中。
 
-构建机器需要 Docker、Go 和 tar，以及 `sha256sum` 或 `shasum`。默认标签为 `local`，架构默认为 Docker 服务架构；给不同架构的目标机器部署时需显式选择：
+构建机器需要 Docker、Go 和 tar，以及 `sha256sum` 或 `shasum`。打包使用与构建相同的标签，默认架构取自 Docker 服务。目标机器架构不同时，通过 `--arch` 指定。
 
 ```bash
 cd target_web
@@ -131,8 +145,9 @@ cd target_web
 将压缩包复制到目标机器后解压。目标机器需要 Bash、Docker、Compose v2（支持 `up --wait`）、OpenSSL 1.1.1 或更新版本、AWK、tar 和 `sha256sum`/`shasum`，无需 Go，也无需拉取基础镜像。支持 macOS/Linux 的 Linux 容器环境；目标 Docker 架构必须与包一致。
 
 ```bash
-tar -xzf target-web-local-linux-amd64.tar.gz
-cd target-web-local-linux-amd64
+# 以版本 1.0.0 的 amd64 包为例
+tar -xzf target-web-1.0.0-linux-amd64.tar.gz
+cd target-web-1.0.0-linux-amd64
 ./deploy.sh
 
 # 多网卡或自动部署时，显式设置本站和另一套服务的局域网 IP
@@ -149,7 +164,7 @@ cd target-web-local-linux-amd64
 ./target_web.sh down
 ```
 
-保留解压目录作为运行目录，运行期间不要移动或删除它，其中的证书目录通过只读挂载供前端使用。更新时可在新的包目录执行 `deploy.sh`，同一 Docker 上的 `target-web` Compose 项目会重建为新镜像；新目录会生成自己的证书，因此 HTTPS 客户端可能需要重新信任。再次部署时应显式传入原有域名和局域网配置。
+保留解压目录作为运行目录，运行期间不要移动或删除它，其中的证书目录通过只读挂载供前端使用。更新时可在新的包目录执行 `deploy.sh`，同一 Docker 上的 `tools-target-web` Compose 项目会重建为新镜像；新目录会生成自己的证书，因此 HTTPS 客户端可能需要重新信任。再次部署时应显式传入原有域名和局域网配置。
 
 ## 页面与 API
 
@@ -350,7 +365,7 @@ go run scripts/generate-fixtures.go
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags='-s -w' \
   -o frontend/fixtures/downloads/sample.exe scripts/sample-download/main.go
 ./build.sh --frontend-only
-docker compose up -d --no-build --no-deps --wait frontend
+TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build --no-deps --wait frontend
 ```
 
 ## HTTPS 证书
@@ -384,9 +399,9 @@ curl --noproxy '*' --cacert certs/fullchain.pem https://127.0.0.1:38443/healthz
 
 # 修改单个服务后，独立重建；首次启动仍使用上面的启动脚本
 ./build.sh --frontend-only
-docker compose up -d --no-build --no-deps --wait frontend
+TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build --no-deps --wait frontend
 ./build.sh --backend-only
-docker compose up -d --no-build --no-deps --wait backend
+TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build --no-deps --wait backend
 ```
 
 仅运行本地 Go API（需 Go 1.26.x，无需证书、静态文件）：

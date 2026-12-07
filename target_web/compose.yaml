@@ -1,8 +1,11 @@
-name: target-web
+name: tools-target-web
 
+# Docker Desktop 按顶层项目名分组，组内两个容器使用固定名称。
+# 管理脚本传入源码版本或离线包标签，直接调用 Compose 时也须提供同一标签。
 services:
   frontend:
-    image: target-web-frontend:${TARGET_WEB_IMAGE_TAG:-local}
+    image: tools-target-web-frontend:${TARGET_WEB_IMAGE_TAG:?请通过 target_web.sh 启动或设置 TARGET_WEB_IMAGE_TAG}
+    container_name: tools-target-web-frontend
     pull_policy: never
     environment:
       # 单个或多个域名统一使用列表配置，前后端与证书采用相同默认值。
@@ -39,7 +42,8 @@ services:
         max-file: "3"
 
   backend:
-    image: target-web-backend:${TARGET_WEB_IMAGE_TAG:-local}
+    image: tools-target-web-backend:${TARGET_WEB_IMAGE_TAG:?请通过 target_web.sh 启动或设置 TARGET_WEB_IMAGE_TAG}
+    container_name: tools-target-web-backend
     pull_policy: never
     environment:
       # 所有配置域名同步进入 CORS 与 WebSocket 来源白名单。

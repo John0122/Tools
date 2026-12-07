@@ -41,7 +41,7 @@
 **Interfaces:** `/` 为访问页，`/healthz` 返回服务与协议状态 JSON，证书挂载到 `/etc/nginx/certs`。
 
 - [x] 实现 Nginx 配置、基础页面和两个端口映射；编写启动及证书验证说明。
-- [x] 运行 `docker compose config --quiet`；执行 `./target_web.sh up` 并确认容器健康。
+- [x] 使用已构建镜像对应的标签校验 Compose 配置，通过 `./target_web.sh up` 启动并确认容器健康。
 - [x] 使用宿主机 IP、127.0.0.1、localhost 请求两个协议的首页及健康检查，共 12 个请求均为 200；HTTPS 使用生成证书校验信任和地址；`nginx -t` 通过。
 - [x] 审查最终变更并记录检查结果；独立复核未发现 Critical/Important 问题，文档命令问题已修正。
 
