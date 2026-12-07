@@ -15,8 +15,8 @@
 - 方法目录与描述接口保持一致。HEAD 不返回正文；CONNECT 描述接口返回 501，不建立隧道；TRACE 不回显请求头或认证信息。
 - `/api/invoke` 仅代发 TRACE、CONNECT，目标由实际监听地址与固定路径生成；不得接受客户端传入的地址、路径或认证头，不使用环境代理，不跟随重定向。
 - 代发结果保留目标响应的状态码、响应头及正文，不用预置数据模拟请求；入口状态与目标状态分开表示。
-- `internal/linklab` 负责 `/lab/` 的 REST、GraphQL、表单、WebSocket、固定重定向及 404/410；不开放任意代理或跳转地址，不保存演示提交内容。
-- CORS 与 WebSocket Origin 按 `TARGET_WEB_HOST`、`TARGET_WEB_EXTERNAL_HOSTS` 中全部域名和本机回环地址的 HTTP 38080、HTTPS 38443 入口精确匹配；拒绝其他协议与端口组合。域名列表支持单个域名或逗号分隔的多个域名，未设置或为空时默认 `www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com`；第一个域名用于固定站外重定向，校验规则与前端及证书一致。JSON/表单请求体上限 16 KiB，WS 消息上限 4 KiB、连接最多 2 分钟；关闭服务时释放升级连接。
+- `internal/linklab` 负责 `/lab/` 的 REST、GraphQL、表单、WebSocket、固定重定向及 404/410。有效重定向按已校验的状态码选择 `/fixtures/redirects/{code}.html`，与前端生成的文件和清单一致。不开放任意代理或跳转地址，不保存演示提交内容。
+- CORS 与 WebSocket Origin 只接受主站 IP（`TARGET_WEB_HOST`）、主域名（`TARGET_WEB_MAIN_HOST`）、外链测试域名（`TARGET_WEB_LINKS_HOST`）和回环地址的 HTTP 38080、HTTPS 38443 入口。主域名默认 `www.tools-tw-main.com`，外链测试域名默认 `www.tools-tw-links.com`。两者分别校验为不同的小写 DNS 名称，固定站外重定向取外链测试域名。JSON/表单请求体上限 16 KiB，WS 消息上限 4 KiB、连接最多 2 分钟。关闭服务时释放升级连接。
 
 ## 代码与数据
 

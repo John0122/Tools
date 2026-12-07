@@ -1,10 +1,10 @@
-# 所有配置域名提供完整靶机页面；第一个域名用于从 IP 入口检测站外样例。
+# 主域名承载用户入口，外链测试域名在同一服务上提供跨域样例。
 server {
     listen 8080;
     listen [::]:8080;
     listen 8443 ssl;
     listen [::]:8443 ssl;
-    server_name __LAB_EXTERNAL_HOSTS__;
+    server_name __LAB_MAIN_HOST__ __LAB_EXTERNAL_HOST__;
     server_tokens off;
     # 外站入口与目录跳转不得暴露 8080/8443 容器端口。
     absolute_redirect off;
@@ -21,7 +21,7 @@ server {
     location = /healthz { include /etc/nginx/proxy-api.conf; }
     include /etc/nginx/lab-locations.conf;
 
-    # 根路径直接提供首页；找不到的页面保留真实 404，供死链样例使用。
+    # 根路径提供首页，缺失路径返回真实 404。
     location / {
         try_files $uri $uri/ =404;
         add_header Cache-Control "no-cache" always;

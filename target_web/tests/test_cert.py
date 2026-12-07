@@ -9,7 +9,8 @@ import unittest
 
 
 GENERATOR = Path(__file__).resolve().parents[1] / "scripts" / "generate-cert.sh"
-DEFAULT_HOSTS = ("www.pz-target-web.com", "www.pz-target-web-1.com", "www.pz-target-web-2.com")
+DEFAULT_MAIN = "www.tools-tw-main.com"
+DEFAULT_LINKS = "www.tools-tw-links.com"
 
 
 class CertificateTests(unittest.TestCase):
@@ -19,17 +20,20 @@ class CertificateTests(unittest.TestCase):
         self.directory = Path(self.temp.name) / "certs"
         self.cert = self.directory / "fullchain.pem"
         self.key = self.directory / "privkey.pem"
-        # 隔离部署环境，默认、单个和多个域名由每个用例显式指定。
+        # 隔离部署环境，确保可以仅覆盖一个角色并校验另一个角色的默认值。
         self.environment = dict(os.environ)
-        self.environment.pop("TARGET_WEB_EXTERNAL_HOSTS", None)
+        self.environment.pop("TARGET_WEB_MAIN_HOST", None)
+        self.environment.pop("TARGET_WEB_LINKS_HOST", None)
 
-    def generate(self, host="192.168.5.10", force=False, external_hosts=None):
+    def generate(self, host="192.168.5.10", force=False, main_host=None, links_host=None):
         command = ["bash", str(GENERATOR), host, str(self.directory)]
         if force:
             command.append("--force")
         environment = dict(self.environment)
-        if external_hosts is not None:
-            environment["TARGET_WEB_EXTERNAL_HOSTS"] = external_hosts
+        if main_host is not None:
+            environment["TARGET_WEB_MAIN_HOST"] = main_host
+        if links_host is not None:
+            environment["TARGET_WEB_LINKS_HOST"] = links_host
         return subprocess.run(command, env=environment, capture_output=True, text=True)
 
     def openssl(self, *args):
@@ -70,60 +74,34 @@ class CertificateTests(unittest.TestCase):
         self.assertEqual(self.key.stat().st_mode & 0o777, 0o600)
 
     def test_default_hostnames_are_in_certificate(self):
-        # 未配置时三个默认入口均须通过证书地址校验。
+        # 未配置时主域名和外链测试域名均须通过证书地址校验。
         self.assert_generated()
-        for host in DEFAULT_HOSTS:
+        for host in (DEFAULT_MAIN, DEFAULT_LINKS):
             self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", host, self.cert)
 
-    def test_external_hostname_change_renews_certificate(self):
-        self.assert_generated()
-        before = self.cert.read_bytes()
-        result = self.generate(external_hosts="other-external.test")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotEqual(before, self.cert.read_bytes())
-        self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", "other-external.test", self.cert)
+    def test_changing_either_domain_renews_certificate(self):
+        # 每次只改变一个角色，未覆盖的新域名触发重签，同一配置再次执行则复用。
+        for main, links in (("", ""), ("site.lab.test", ""), ("site.lab.test", "assets.lab.test")):
+            with self.subTest(main=main, links=links):
+                before = self.cert.read_bytes() if self.cert.exists() else None
+                result = self.generate(main_host=main, links_host=links)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                current = (self.cert.read_bytes(), self.key.read_bytes())
+                self.assertNotEqual(before, current[0])
+                for host in (main or DEFAULT_MAIN, links or DEFAULT_LINKS):
+                    self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", host, self.cert)
+                result = self.generate(main_host=main, links_host=links)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(current, (self.cert.read_bytes(), self.key.read_bytes()))
 
-    def test_empty_domain_list_uses_default(self):
-        # 空字符串与未设置列表一致，仍生成覆盖三个默认域名的证书。
-        result = self.generate(external_hosts="")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        for host in DEFAULT_HOSTS:
-            self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", host, self.cert)
-
-    def test_all_domains_are_covered_without_duplicates(self):
-        # 每个域名都需要通过实际证书地址校验，重复项不写入 SAN。
-        domains = " first.lab.test, second.lab.test,first.lab.test "
-        result = self.generate(external_hosts=domains)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        for host in ("first.lab.test", "second.lab.test"):
-            self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", host, self.cert)
-        details = self.openssl("x509", "-in", self.cert, "-text", "-noout")
-        for host in DEFAULT_HOSTS:
-            self.assertNotIn("DNS:" + host, details)
-        self.assertEqual(details.count("DNS:first.lab.test"), 1)
-        before = (self.cert.read_bytes(), self.key.read_bytes())
-        result = self.generate(external_hosts=domains)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(before, (self.cert.read_bytes(), self.key.read_bytes()))
-
-    def test_adding_domain_renews_certificate(self):
-        self.assert_generated()
-        before = self.cert.read_bytes()
-        result = self.generate(external_hosts="www.pz-target-web.com,second.lab.test")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotEqual(before, self.cert.read_bytes())
-        for host in ("www.pz-target-web.com", "second.lab.test"):
-            self.openssl("verify", "-CAfile", self.cert, "-verify_hostname", host, self.cert)
-
-    def test_invalid_domain_list_preserves_certificate(self):
-        # 校验失败发生在写入前，不留下半份新证书，也不回退到默认域名。
+    def test_invalid_domains_preserve_certificate(self):
+        # 任一角色非法或两个角色相同，均应在写入证书前失败。
         self.assert_generated()
         before = (self.cert.read_bytes(), self.key.read_bytes())
-        for domains in (" ", "first.lab.test,", "first.lab.test,,second.lab.test",
-                        "first.lab.test,https://second.lab.test", "first.lab.test,*.lab.test",
-                        "first.lab.test\nsecond.lab.test", "first.lab.test,DNS:bad.test"):
-            with self.subTest(domains=domains):
-                result = self.generate(external_hosts=domains)
+        for main, links in (("site.lab.test,assets.lab.test", ""), ("", "*.lab.test"),
+                            ("site.lab.test\n", "assets.lab.test"), ("same.test", " same.test ")):
+            with self.subTest(main=main, links=links):
+                result = self.generate(main_host=main, links_host=links)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(before, (self.cert.read_bytes(), self.key.read_bytes()))
 
@@ -155,7 +133,7 @@ class CertificateTests(unittest.TestCase):
             "req", "-x509", "-newkey", "ec", "-pkeyopt",
             "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1",
             "-subj", "/CN=192.168.5.10", "-addext",
-            "subjectAltName=IP:192.168.5.10,DNS:localhost,IP:127.0.0.1",
+            f"subjectAltName=IP:192.168.5.10,DNS:localhost,IP:127.0.0.1,DNS:{DEFAULT_MAIN},DNS:{DEFAULT_LINKS}",
             "-keyout", self.key, "-out", self.cert,
         )
         before = self.cert.read_bytes()

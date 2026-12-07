@@ -3,14 +3,15 @@ package linklab
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
 
 // 实际 HTTP 响应验证：错误状态、输入拒绝和跳转目标必须对扫描器可见。
 func TestLabHTTP(t *testing.T) {
-	// 单个域名也通过统一列表配置传入。
-	h, err := NewHandler(Config{ExternalHosts: "www.pz-target-web.com", PrimaryHost: "192.168.5.30"})
+	// 通过宿主机 IP 和默认主域名访问同一组样例。
+	h, err := NewHandler(Config{HostIP: "192.168.5.30"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestLabHTTP(t *testing.T) {
 		// 恢复 HTTP 后仍拒绝容器端口及协议、端口错配，CORS 不使用宽泛通配。
 		{"allowed-origin-https", "GET", "/lab/rest", "", "", "https://192.168.5.30:38443", 200, "target_web"},
 		{"allowed-origin-http", "GET", "/lab/rest", "", "", "http://192.168.5.30:38080", 200, "target_web"},
-		{"allowed-origin-domain-http", "GET", "/lab/rest", "", "", "http://www.pz-target-web.com:38080", 200, "target_web"},
+		{"allowed-origin-domain-http", "GET", "/lab/rest", "", "", "http://www.tools-tw-main.com:38080", 200, "target_web"},
 		{"internal-port", "GET", "/lab/rest", "", "", "http://192.168.5.30:8080", 403, "error"},
 		{"mismatched-port", "GET", "/lab/rest", "", "", "https://192.168.5.30:38080", 403, "error"},
 	}
@@ -64,13 +65,20 @@ func TestLabHTTP(t *testing.T) {
 }
 
 func TestLabRedirectAndPreflight(t *testing.T) {
-	h, _ := NewHandler(Config{ExternalHosts: "www.pz-target-web.com", PrimaryHost: "127.0.0.1"})
+	h, err := NewHandler(Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer h.Close()
-	for _, code := range []string{"301", "302", "303", "307", "308"} {
+	// 兼容带旧编号的入口请求，Location 始终使用该状态码的独立页面。
+	for _, status := range []int{301, 302, 303, 307, 308} {
+		code := strconv.Itoa(status)
+		path := "/lab/redirect/" + code + "/external/ok?case=legacy&url=https://attacker.test"
 		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("GET", "/lab/redirect/"+code+"/external/ok?url=https://attacker.test", nil))
-		if !strings.HasPrefix(w.Header().Get("Location"), "https://www.pz-target-web.com:38443/fixtures/landing.html") || strings.Contains(w.Header().Get("Location"), "attacker") {
-			t.Fatalf("redirect = %d %s", w.Code, w.Header().Get("Location"))
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		want := "https://www.tools-tw-links.com:38443/fixtures/redirects/" + code + ".html"
+		if w.Code != status || w.Header().Get("Location") != want {
+			t.Fatalf("%d 跳转返回 %d，Location 为 %q，预期为 %q", status, w.Code, w.Header().Get("Location"), want)
 		}
 	}
 	r := httptest.NewRequest("OPTIONS", "/lab/rest", nil)
@@ -98,14 +106,8 @@ func TestLabRedirectAndPreflight(t *testing.T) {
 	}
 }
 
-func TestLabConfigAndReturnedInput(t *testing.T) {
-	for _, host := range []string{"https://bad.test", "bad.test/abc", "*.test", "bad\n.test", "localhost", "127.0.0.1"} {
-		if h, err := NewHandler(Config{ExternalHosts: host}); err == nil {
-			h.Close()
-			t.Fatalf("accepted %q", host)
-		}
-	}
-	h, err := NewHandler(Config{ExternalHosts: "www.pz-target-web.com", PrimaryHost: "127.0.0.1"})
+func TestLabReturnedInput(t *testing.T) {
+	h, err := NewHandler(Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,10 +124,11 @@ func TestLabConfigAndReturnedInput(t *testing.T) {
 	}
 }
 
-// 多域名入口都可访问和预检，来源限制与固定跳转目标保持明确。
-func TestLabMultipleDomains(t *testing.T) {
+// 两个角色的来源均可预检，从主域发起的站外跳转固定落在外链测试域名上。
+func TestLabSiteDomains(t *testing.T) {
 	h, err := NewHandler(Config{
-		ExternalHosts: " first.lab.test,\tsecond.lab.test , first.lab.test ",
+		MainHost:  " site.lab.test ",
+		LinksHost: "\tassets.lab.test ",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -135,14 +138,16 @@ func TestLabMultipleDomains(t *testing.T) {
 		origin string
 		status int
 	}{
-		{"http://first.lab.test:38080", 204},
-		{"https://first.lab.test:38443", 204},
-		{"http://second.lab.test:38080", 204},
-		{"https://second.lab.test:38443", 204},
+		{"http://site.lab.test:38080", 204},
+		{"https://site.lab.test:38443", 204},
+		{"http://assets.lab.test:38080", 204},
+		{"https://assets.lab.test:38443", 204},
+		{"https://www.tools-tw-main.com:38443", 403},
+		{"https://www.tools-tw-links.com:38443", 403},
 		{"https://other.lab.test:38443", 403},
-		{"https://second.lab.test:38080", 403},
-		{"http://second.lab.test:8080", 403},
-		{"https://second.lab.test", 403},
+		{"https://assets.lab.test:38080", 403},
+		{"http://assets.lab.test:8080", 403},
+		{"https://assets.lab.test", 403},
 		{"null", 403},
 	} {
 		t.Run(tc.origin, func(t *testing.T) {
@@ -161,39 +166,53 @@ func TestLabMultipleDomains(t *testing.T) {
 			}
 		})
 	}
-	r := httptest.NewRequest("GET", "/lab/redirect/302/external/ok", nil)
-	r.Header.Set("Origin", "https://second.lab.test:38443")
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	if w.Code != 302 || w.Header().Get("Location") != "https://first.lab.test:38443/fixtures/landing.html" {
-		t.Fatalf("外链应固定跳转到第一个域名：%d %v", w.Code, w.Header())
+	for scope, target := range map[string]string{
+		"internal": "/fixtures/redirects/302.html",
+		"external": "https://assets.lab.test:38443/fixtures/redirects/302.html",
+	} {
+		r := httptest.NewRequest("GET", "/lab/redirect/302/"+scope+"/ok", nil)
+		r.Header.Set("Origin", "https://site.lab.test:38443")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 302 || w.Header().Get("Location") != target {
+			t.Fatalf("%s 跳转目标错误：%d %v", scope, w.Code, w.Header())
+		}
 	}
 }
 
-// 任意一项非法时拒绝整个配置，不能只取第一个合法域名继续运行。
-func TestLabDomainListValidationAndFallback(t *testing.T) {
+// 两个角色各接收一个 DNS 名称，去除两端空白后仍须属于不同域名。
+func TestLabDomainValidation(t *testing.T) {
 	for _, value := range []string{
-		" ", ",first.lab.test", "first.lab.test,", "first.lab.test,,second.lab.test",
-		"first.lab.test,https://second.lab.test", "first.lab.test,second.lab.test:38443",
-		"first.lab.test,*.lab.test", "first.lab.test,127.0.0.1", "first.lab.test,999.1.1.1",
-		"first.lab.test,UPPER.lab.test", "first.lab.test,second..lab.test", "first.lab.test,second.lab.test.",
-		"first.lab.test,second.lab.test\n", "first.lab.test\n,second.lab.test", "first.lab.test,second.lab.test;",
-		"first.lab.test," + strings.Repeat("a", 64) + ".test",
-		"first.lab.test," + strings.Repeat(strings.Repeat("a", 63)+".", 4) + "test",
+		" ", "site.lab.test,assets.lab.test", "https://site.lab.test", "site.lab.test:38443",
+		"*.lab.test", "localhost", "127.0.0.1", "999.1.1.1", "site.lab.test/path",
+		"UPPER.lab.test", "site..lab.test", "site.lab.test.", "site.lab.test\n", "site.lab.test;",
+		strings.Repeat("a", 64) + ".test", strings.Repeat(strings.Repeat("a", 63)+".", 4) + "test",
 	} {
 		t.Run(value, func(t *testing.T) {
-			if h, err := NewHandler(Config{ExternalHosts: value}); err == nil {
-				h.Close()
-				t.Fatalf("接受了非法域名列表：%q", value)
+			for _, config := range []Config{{MainHost: value}, {LinksHost: value}} {
+				if h, err := NewHandler(config); err == nil {
+					h.Close()
+					t.Fatalf("接受了非法域名：%+v", config)
+				}
 			}
 		})
 	}
+	if h, err := NewHandler(Config{MainHost: " same.lab.test", LinksHost: "same.lab.test\t"}); err == nil {
+		h.Close()
+		t.Fatal("接受了相同的主域名和外链测试域名")
+	}
+}
+
+// 仅指定一个角色时，另一个角色仍使用自己的默认值。
+func TestLabDomainDefaults(t *testing.T) {
 	for _, tc := range []struct {
 		config Config
-		hosts  []string
+		main   string
+		links  string
 	}{
-		{Config{}, []string{"www.pz-target-web.com", "www.pz-target-web-1.com", "www.pz-target-web-2.com"}},
-		{Config{ExternalHosts: "single.lab.test"}, []string{"single.lab.test"}},
+		{Config{}, "www.tools-tw-main.com", "www.tools-tw-links.com"},
+		{Config{MainHost: "site.lab.test"}, "site.lab.test", "www.tools-tw-links.com"},
+		{Config{LinksHost: "assets.lab.test"}, "www.tools-tw-main.com", "assets.lab.test"},
 	} {
 		h, err := NewHandler(tc.config)
 		if err != nil {
@@ -202,11 +221,10 @@ func TestLabDomainListValidationAndFallback(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", "/lab/redirect/302/external/ok", nil))
 		defer h.Close()
-		if w.Header().Get("Location") != "https://"+tc.hosts[0]+":38443/fixtures/landing.html" {
-			t.Fatalf("默认或单域名列表配置未生效：%v", w.Header())
+		if w.Header().Get("Location") != "https://"+tc.links+":38443/fixtures/redirects/302.html" {
+			t.Fatalf("外链测试域名未生效：%v", w.Header())
 		}
-		// 三个默认域名均应允许 HTTP/HTTPS 来源，固定跳转仍使用第一个域名。
-		for _, host := range tc.hosts {
+		for _, host := range []string{tc.main, tc.links} {
 			for _, origin := range []string{"http://" + host + ":38080", "https://" + host + ":38443"} {
 				r := httptest.NewRequest("GET", "/lab/rest", nil)
 				r.Header.Set("Origin", origin)

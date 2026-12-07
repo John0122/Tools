@@ -92,7 +92,7 @@ done
 
 # 明确列举运行文件，包含宿主机使用的 IP 与域名校验器，避免遗漏离线依赖或带入私钥。
 FILES=(compose.yaml deploy.sh target_web.sh README.md scripts/generate-cert.sh
-  frontend/docker-entrypoint.d/ip-origin.awk frontend/docker-entrypoint.d/external-hosts.awk)
+  frontend/docker-entrypoint.d/ip-origin.awk frontend/docker-entrypoint.d/site-domains.sh)
 for file in "${FILES[@]}"; do
   mkdir -p "$BUNDLE/$(dirname -- "$file")"
   cp "$ROOT/$file" "$BUNDLE/$file"

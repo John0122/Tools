@@ -60,10 +60,11 @@ func serve(ctx context.Context, listener net.Listener) error {
 	}
 	selfURL := "http://" + net.JoinHostPort(ip.String(), fmt.Sprint(address.Port))
 	handler := web.NewHandler(selfURL)
-	// 将完整域名列表交给统一配置校验，使每个前端入口都能访问交互样例。
+	// 区分主站入口与外链测试目标，宿主机 IP 独立用于本机访问。
 	lab, err := linklab.NewHandler(linklab.Config{
-		ExternalHosts: os.Getenv("TARGET_WEB_EXTERNAL_HOSTS"),
-		PrimaryHost:   os.Getenv("TARGET_WEB_HOST"),
+		HostIP:    os.Getenv("TARGET_WEB_HOST"),
+		MainHost:  os.Getenv("TARGET_WEB_MAIN_HOST"),
+		LinksHost: os.Getenv("TARGET_WEB_LINKS_HOST"),
 	})
 	if err != nil {
 		return err

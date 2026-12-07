@@ -4,7 +4,7 @@
 
 **目标：** 恢复 `38080:8080`，保留 `38443:8443`，提供双镜像离线打包与目标机器部署入口。
 
-**结构：** `package.sh` 复用 `build.sh`，导出同标签、同 Linux 架构的两个镜像及必要运行文件；`deploy.sh` 校验离线包和目标架构，导入镜像后复用 `target_web.sh up --no-build`。证书在目标机器生成，局域网 IP 沿用部署输入提示。
+**结构**　`package.sh` 复用 `build.sh`，导出同标签、同 Linux 架构的两个镜像及必要运行文件。`deploy.sh` 校验离线包和目标架构，导入镜像后复用 `target_web.sh up --no-build`。部署主机自动检测 IPv4 或使用 `--host` 指定的地址，用于签发证书和生成内网 IP 外链。
 
 **技术：** Bash 3.2、Docker/Compose、tar、SHA-256、现有 OpenSSL/AWK；无新增依赖。
 

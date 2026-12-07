@@ -1,4 +1,4 @@
-/* 外链目录和分类页复用主站 token；隐藏样例仅在明确标记的演示容器中生效。 */
+/* 外链目录和分类页复用主站的颜色与字体变量。 */
 .link-lab { scrollbar-color: var(--muted) var(--surface-subtle); }
 .lab-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; font-size: 13px; color: var(--muted); }
 .lab-header h1 { font-size: clamp(28px, 4vw, 40px); }
@@ -50,14 +50,8 @@
 .lab-image-grid figcaption { color: var(--muted); margin-top: 8px; font: 12px/1.6 var(--mono); }
 .lab-demo img, .lab-demo video { display: block; max-width: 100%; height: auto; object-fit: contain; border-radius: 6px; }
 .lab-demo audio { display: block; width: 100%; max-width: 480px; }
-.lab-demo .lab-broken-image { min-height: 100px; border: 1px dashed var(--warning); padding: 12px; }
-.lab-dynamic-result { min-height: 48px; padding-top: 12px; }
 .lab-two-columns { columns: 2; column-gap: 24px; }
 .lab-two-columns li { break-inside: avoid; }
-/* 以下三类是用户要求的检测样例，不能用于正常导航或交互组件。 */
-.lab-hidden-display { display: none; }
-.lab-hidden-opacity { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
-.lab-hidden-offscreen { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 800px) {
   .lab-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .lab-sidebar { position: static; }

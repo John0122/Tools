@@ -3,28 +3,27 @@
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-ARGS=()
-HAS_ARGS=false
+host=""
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
-用法：./deploy.sh [--host <宿主机 IPv4>] [--lan-ip <另一台设备 IPv4>]
+用法：./deploy.sh [--host <宿主机 IPv4>]
 
 在 package.sh 生成的离线包内执行：校验文件与架构，导入两个镜像，生成或复用证书并启动。
---host    指定本站访问 IP；省略时检测默认路由 IPv4
---lan-ip  指定另一套服务的私有 IPv4；省略时沿用已有环境配置或在终端提示输入
+--host    指定本站访问 IP，省略时检测默认路由 IPv4
 
 目标机器需要 Docker、Compose v2（支持 up --wait）、OpenSSL 和 sha256sum/shasum，无需 Go。
-镜像标签使用包内元数据；TARGET_WEB_EXTERNAL_HOSTS 可配置单个域名或逗号分隔的多个域名。
-TARGET_WEB_LAN_IP_ORIGIN 配置局域网样例。
-服务管理：./target_web.sh status|logs|down；重新部署：./deploy.sh [参数]
+镜像标签使用包内元数据。TARGET_WEB_MAIN_HOST 指定主域名，默认 www.tools-tw-main.com。
+TARGET_WEB_LINKS_HOST 指定外链测试域名，默认 www.tools-tw-links.com。
+服务管理：./target_web.sh status|logs|down。
 HELP
 }
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --host|--lan-ip)
+    --host)
       [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || die "$1 需要 IPv4 参数"
-      ARGS+=("$1" "$2"); HAS_ARGS=true; shift 2 ;;
+      host=$2
+      shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die "未知参数：$1（使用 --help 查看用法）" ;;
   esac
@@ -71,7 +70,14 @@ case "$actual_arch" in
 esac
 [[ "$actual_arch" == "$ARCH" ]] || die "此包为 linux/$ARCH，目标 Docker 为 linux/$actual_arch；请重新打包匹配的架构"
 export TARGET_WEB_IMAGE_TAG="$VERSION"
-# 在变更本地镜像或容器前先校验 Compose 文件，禁止回退到联网拉取。
+# 已知地址时，在导入镜像前完成同一项 IPv4 校验并传入 Compose。
+if [[ -n "$host" ]]; then
+  printf '%s\n' "$host" | LC_ALL=C awk -f "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" || die "不是有效的 IPv4 地址：$host"
+  export TARGET_WEB_HOST="$host"
+fi
+# 离线部署在导入镜像前校验两个域名，校验器来自已核对完整性的部署包。
+. "$ROOT/frontend/docker-entrypoint.d/site-domains.sh"
+configure_site_domains
 docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml" config --quiet
 printf '导入前后端镜像：标签 %s，linux/%s\n' "$VERSION" "$ARCH"
 docker image load --input "$ROOT/images.tar"
@@ -87,8 +93,8 @@ for service in frontend backend; do
   [[ "$actual" == "linux/$ARCH $expected" ]] || die "导入后镜像与包内记录不一致：$ref，未启动服务"
 done
 
-# Bash 3.2 在 nounset 下不接受空数组展开，分别处理有无地址参数。
-if [[ "$HAS_ARGS" == true ]]; then
-  exec bash "$ROOT/target_web.sh" up --no-build "${ARGS[@]}"
+# 显式地址用于多网卡部署，省略时由启动脚本检测默认路由。
+if [[ -n "$host" ]]; then
+  exec bash "$ROOT/target_web.sh" up --no-build --host "$host"
 fi
 exec bash "$ROOT/target_web.sh" up --no-build

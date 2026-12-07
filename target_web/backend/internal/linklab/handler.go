@@ -19,12 +19,16 @@ import (
 	"github.com/graphql-go/graphql"
 )
 
-// Config 统一使用域名列表，空列表采用默认域名；首个域名是固定外链跳转目标。
-type Config struct{ ExternalHosts, PrimaryHost string }
+// Config 区分宿主机 IP、用户访问的主域名和外链样例的目标域名。
+type Config struct {
+	HostIP    string
+	MainHost  string
+	LinksHost string
+}
 
 // Handler 持有连接生命周期；主服务关闭时一并释放升级后的连接。
 type Handler struct {
-	external    string
+	linksHost   string
 	origins     map[string]bool
 	schema      graphql.Schema
 	mu          sync.Mutex
@@ -34,39 +38,47 @@ type Handler struct {
 
 var dnsLabel = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 
+// 域名按角色独立取默认值，与部署脚本一样仅忽略名称两端的空格和制表符。
+func siteDomain(value, fallback string) (string, error) {
+	if value == "" {
+		return fallback, nil
+	}
+	host := strings.Trim(value, " \t")
+	if len(host) > 253 || !strings.Contains(host, ".") || strings.Trim(host, "0123456789.") == "" {
+		return "", errors.New("须为单个小写 DNS 名称")
+	}
+	for _, label := range strings.Split(host, ".") {
+		if !dnsLabel.MatchString(label) {
+			return "", errors.New("DNS 标签无效")
+		}
+	}
+	return host, nil
+}
+
 func NewHandler(c Config) (*Handler, error) {
-	configured := c.ExternalHosts
-	if configured == "" {
-		// 与部署及证书默认值一致，三个域名均允许访问，首个域名用于固定跳转。
-		configured = "www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com"
+	mainHost, err := siteDomain(c.MainHost, "www.tools-tw-main.com")
+	if err != nil {
+		return nil, fmt.Errorf("主域名 TARGET_WEB_MAIN_HOST：%w", err)
 	}
-	if c.PrimaryHost == "" {
-		c.PrimaryHost = "127.0.0.1"
+	linksHost, err := siteDomain(c.LinksHost, "www.tools-tw-links.com")
+	if err != nil {
+		return nil, fmt.Errorf("外链测试域名 TARGET_WEB_LINKS_HOST：%w", err)
 	}
-	// 与宿主机及前端校验一致：逗号分隔，仅允许两侧空格/制表符，不忽略空项。
-	hosts := strings.Split(configured, ",")
-	for i, host := range hosts {
-		host = strings.Trim(host, " \t")
-		if len(host) > 253 || !strings.Contains(host, ".") || strings.Trim(host, "0123456789.") == "" {
-			return nil, fmt.Errorf("外站主机名必须是独立 DNS 名称")
-		}
-		for _, label := range strings.Split(host, ".") {
-			if !dnsLabel.MatchString(label) {
-				return nil, fmt.Errorf("外站主机名无效")
-			}
-		}
-		hosts[i] = host
+	if mainHost == linksHost {
+		return nil, errors.New("主域名和外链测试域名须不同")
 	}
-	if net.ParseIP(c.PrimaryHost) == nil {
-		return nil, fmt.Errorf("主站访问地址必须是 IP")
+	if c.HostIP == "" {
+		c.HostIP = "127.0.0.1"
 	}
-	h := &Handler{external: hosts[0], origins: map[string]bool{}, connections: map[*websocket.Conn]struct{}{}}
-	// 所有域名只接纳 Compose 已发布的两个入口；重复域名在来源映射中自然去重。
-	for _, host := range append(hosts, c.PrimaryHost, "127.0.0.1", "localhost", "::1") {
+	if net.ParseIP(c.HostIP) == nil {
+		return nil, errors.New("主站访问地址必须是 IP")
+	}
+	h := &Handler{linksHost: linksHost, origins: map[string]bool{}, connections: map[*websocket.Conn]struct{}{}}
+	// 两个域名、主站 IP 和回环地址都只开放 Compose 发布的协议与端口组合。
+	for _, host := range []string{mainHost, linksHost, c.HostIP, "127.0.0.1", "localhost", "::1"} {
 		h.origins["http://"+net.JoinHostPort(host, "38080")] = true
 		h.origins["https://"+net.JoinHostPort(host, "38443")] = true
 	}
-	var err error
 	h.schema, err = newSchema()
 	return h, err
 }
@@ -227,19 +239,20 @@ func (h *Handler) redirect(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, 404, "重定向目标不存在")
 		return
 	}
-	target := "/fixtures/landing.html"
+	// 每个有效跳转都有独立的静态文档，文件名只取自已校验的状态码。
+	target := "/fixtures/redirects/" + strconv.Itoa(code) + ".html"
 	if parts[2] == "missing" {
 		target = "/lab/status/404"
 		if parts[1] == "external" {
 			target = "/lab/status/410"
 		}
+		// 错误接口沿用可选的诊断编号，成功落地页仅使用固定路径。
+		if id := r.URL.Query().Get("case"); len(id) <= 80 && id != "" {
+			target += "?case=" + url.QueryEscape(id)
+		}
 	}
 	if parts[1] == "external" {
-		target = "https://" + net.JoinHostPort(h.external, "38443") + target
-	}
-	// 只允许预置路径，url/to 等查询参数不会成为跳转目标。
-	if id := r.URL.Query().Get("case"); len(id) <= 80 && id != "" {
-		target += "?case=" + url.QueryEscape(id)
+		target = "https://" + net.JoinHostPort(h.linksHost, "38443") + target
 	}
 	w.Header().Set("Location", target)
 	respond(w, r, code, map[string]any{"status": code, "target": target})

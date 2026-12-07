@@ -10,24 +10,13 @@ fi
 host=$1
 cert_dir=$2
 force=${3:-}
-# 默认覆盖三个域名；与前端共用校验器，拒绝空列表项、URL、通配符及注入字符。
+# 直接签发、源码启动及离线部署共用主域名与外链测试域名的默认值和校验规则。
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-external_hosts=$(printf '%s\n' "${TARGET_WEB_EXTERNAL_HOSTS:-www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com}" |
-  awk -f "$ROOT/frontend/docker-entrypoint.d/external-hosts.awk") || die "域名列表须为逗号分隔的小写 DNS 名称"
+. "$ROOT/frontend/docker-entrypoint.d/site-domains.sh"
+configure_site_domains
 
-# 仅接受无前导零的 IPv4，避免把 URL、换行或 OpenSSL 扩展混入证书参数。
-valid_ipv4() {
-  local octet
-  local -a octets
-  [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
-  IFS=. read -r -a octets <<< "$1"
-  for octet in "${octets[@]}"; do
-    [[ ${#octet} -eq 1 || "$octet" != 0* ]] || return 1
-    (( 10#$octet <= 255 )) || return 1
-  done
-}
-
-valid_ipv4 "$host" || die "不是有效的 IPv4 地址：$host"
+# 写入 SAN 前按页面使用的规则校验宿主机 IPv4。
+printf '%s\n' "$host" | LC_ALL=C awk -f "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" || die "不是有效的 IPv4 地址：$host"
 command -v openssl >/dev/null 2>&1 || die "需要 OpenSSL 1.1.1 或更新版本"
 [[ -n "$cert_dir" ]] || die "证书目录不能为空"
 umask 077
@@ -38,15 +27,15 @@ key="$cert_dir/privkey.pem"
 
 # 复用前同时验证有效期、访问地址、回环地址及密钥配对，避免 Web 服务启动失败。
 reusable_cert() {
-  local cert_pub key_pub external_host
+  local cert_pub key_pub domain
   [[ -s "$cert" && -s "$key" ]] || return 1
   openssl x509 -in "$cert" -noout -checkend 2592000 >/dev/null 2>&1 || return 1
   openssl verify -CAfile "$cert" -purpose sslserver -verify_ip "$host" "$cert" >/dev/null 2>&1 || return 1
   openssl verify -CAfile "$cert" -verify_ip 127.0.0.1 "$cert" >/dev/null 2>&1 || return 1
   openssl verify -CAfile "$cert" -verify_hostname localhost "$cert" >/dev/null 2>&1 || return 1
-  # 列表中的每个入口都必须被覆盖，新增域名不匹配时重新签发。
-  for external_host in $external_hosts; do
-    openssl verify -CAfile "$cert" -verify_hostname "$external_host" "$cert" >/dev/null 2>&1 || return 1
+  # 主域名或外链测试域名变更时，旧证书须同时覆盖两者才能复用。
+  for domain in "$TARGET_WEB_MAIN_HOST" "$TARGET_WEB_LINKS_HOST"; do
+    openssl verify -CAfile "$cert" -verify_hostname "$domain" "$cert" >/dev/null 2>&1 || return 1
   done
   cert_pub=$(openssl x509 -in "$cert" -noout -pubkey 2>/dev/null) || return 1
   key_pub=$(openssl pkey -in "$key" -passin pass: -pubout 2>/dev/null) || return 1
@@ -59,10 +48,7 @@ if [[ "$force" != --force ]] && reusable_cert; then
   exit 0
 fi
 
-san="IP:$host,DNS:localhost"
-for external_host in $external_hosts; do
-  san="$san,DNS:$external_host"
-done
+san="IP:$host,DNS:localhost,DNS:$TARGET_WEB_MAIN_HOST,DNS:$TARGET_WEB_LINKS_HOST"
 [[ "$host" == 127.0.0.1 ]] || san="$san,IP:127.0.0.1"
 temporary=$(mktemp -d "$cert_dir/.generate.XXXXXX")
 trap 'rm -rf -- "$temporary"' EXIT

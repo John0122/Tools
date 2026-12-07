@@ -131,7 +131,7 @@ prepare_frontend() {
   # 启动脚本、IP 与域名校验器共同进入运行镜像，均不公开为静态资源。
   cp "$ROOT/frontend/docker-entrypoint.d/25-link-lab.sh" \
     "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" \
-    "$ROOT/frontend/docker-entrypoint.d/external-hosts.awk" "$CONTEXT_DIR/frontend/entrypoint/"
+    "$ROOT/frontend/docker-entrypoint.d/site-domains.sh" "$CONTEXT_DIR/frontend/entrypoint/"
 }
 
 # 两个服务先准备产物，再分别组装镜像；源码、证书、测试与规范文件不进入构建上下文。

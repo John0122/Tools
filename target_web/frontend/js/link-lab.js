@@ -49,33 +49,7 @@
     if (button.dataset.auto === "true") run();
   }
 
-  for (const button of document.querySelectorAll("[data-create-link]")) {
-    button.disabled = false;
-    button.addEventListener("click", () => {
-      const anchor = document.createElement("a"); anchor.href = button.dataset.createLink;
-      // 动态资源链接遵循静态样例的新标签页规则，目标页不持有当前页引用。
-      anchor.target = "_blank"; anchor.rel = "noopener";
-      anchor.textContent = "访问动态创建的外站资料"; anchor.dataset.caseId = button.dataset.caseId;
-      button.parentElement.querySelector("[data-dynamic-result]").replaceChildren(anchor);
-    });
-  }
-  for (const button of document.querySelectorAll("[data-load-script]")) {
-    button.disabled = false;
-    button.addEventListener("click", () => {
-      if (button.disabled) return;
-      const state = button.parentElement.querySelector("[data-script-result]");
-      const script = document.createElement("script"); script.src = button.dataset.loadScript;
-      button.disabled = true; state.textContent = "正在加载动态脚本…";
-      let completed = false;
-      const done = (message) => { if (completed) return; completed = true; clearTimeout(timer); button.disabled = false; state.textContent = message; script.remove(); };
-      const timer = setTimeout(() => done("脚本加载超过 8 秒，请检查外站后重试。"), 8000);
-      script.onload = () => done("动态脚本已通过真实 src 地址加载并执行。");
-      script.onerror = () => done(networkHelp);
-      document.head.append(script);
-    });
-  }
-
-  // 保留浏览器原生 form/action/formaction 提交，避免把表单样例替换成 Fetch。
+  // 浏览器原生表单提交到外链测试域名，由下方的 iframe 展示响应。
   for (const form of document.querySelectorAll("[data-lab-form]")) {
     const state = form.querySelector("[data-form-status]");
     const frame = form.parentElement.querySelector("[data-form-frame]");
@@ -87,7 +61,7 @@
       name.setAttribute("aria-invalid", String(!name.value.trim()));
       if (!name.value.trim()) { event.preventDefault(); state.dataset.tone = "error"; state.textContent = "请填写演示姓名。"; name.focus(); return; }
       pending = true; form.setAttribute("aria-busy", "true"); state.dataset.tone = "neutral"; state.textContent = "正在通过浏览器原生表单提交…";
-      // 序列化提交按钮后再禁用，保留 formaction 的选择结果。
+      // 等浏览器处理完本次提交再禁用按钮。
       queueMicrotask(() => { if (pending) for (const b of form.querySelectorAll("button")) b.disabled = true; });
       timer = setTimeout(() => finish("8 秒内未收到页面加载通知，可检查目标地址后重试。"), 8000);
     });

@@ -66,7 +66,7 @@ cd target_web
 ./target_web.sh up --host 192.168.5.10
 ```
 
-脚本检测宿主机默认路由 IPv4；未配置局域网入口时，在交互终端提示输入另一套 target_web 的局域网 IPv4，回车可跳过。随后生成或复用证书，通过 `build.sh` 在本机编译并构建两个镜像，等待两个容器健康后输出访问地址。`--host` 指定证书中的访问 IP，`--lan-ip` 指定另一台设备的测试链接 IP；端口发布到宿主机所有接口。地址检测与手动输入目前使用 IPv4。
+脚本自动检测宿主机默认路由的 IPv4，也可用 `--host` 指定。证书和 IP 地址链接页使用同一地址。随后脚本生成或复用证书，通过 `build.sh` 构建两个镜像，并将端口发布到宿主机所有接口。两个容器健康后，终端输出主域名入口和外链测试目标。
 
 **从旧分组迁移。** 如果 Docker Desktop 中的分组仍为 `target-web`，先在原部署目录执行以下命令，停止并移除旧项目的容器，释放固定容器名及端口。这会短暂中断服务，宿主机上的 `certs/` 目录会保留。
 
@@ -80,7 +80,8 @@ TARGET_WEB_IMAGE_TAG="${TARGET_WEB_IMAGE_TAG:-local}" docker compose -p target-w
 
 ```bash
 export TARGET_WEB_HOST=192.168.5.10
-export TARGET_WEB_EXTERNAL_HOSTS=www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com
+export TARGET_WEB_MAIN_HOST=www.tools-tw-main.com
+export TARGET_WEB_LINKS_HOST=www.tools-tw-links.com
 ./build.sh
 ./target_web.sh cert --host "$TARGET_WEB_HOST"
 TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build --force-recreate --remove-orphans --wait
@@ -122,7 +123,7 @@ Compose 通过 `pull_policy: never` 使用本地已构建的镜像。构建时�
 
 ## 离线打包与部署
 
-`package.sh` 在构建机器生成离线压缩包，`deploy.sh` 在目标机器解压目录执行。运行包包含前后端两个镜像、Compose 配置、管理脚本、证书生成脚本、IP 与域名列表校验器和本说明；不包含 Go/前端源码、开发工具链、缓存及已有证书或私钥。静态页面及演示资源已包含在前端镜像中。
+`package.sh` 在构建机器生成离线压缩包，`deploy.sh` 在目标机器解压目录执行。运行包包含前后端两个镜像、Compose 配置、管理脚本、证书生成脚本、IP 与域名校验器和本说明；不包含 Go/前端源码、开发工具链、缓存及已有证书或私钥。静态页面及演示资源已包含在前端镜像中。
 
 构建机器需要 Docker、Go 和 tar，以及 `sha256sum` 或 `shasum`。打包使用与构建相同的标签，默认架构取自 Docker 服务。目标机器架构不同时，通过 `--arch` 指定。
 
@@ -150,13 +151,13 @@ tar -xzf target-web-1.0.0-linux-amd64.tar.gz
 cd target-web-1.0.0-linux-amd64
 ./deploy.sh
 
-# 多网卡或自动部署时，显式设置本站和另一套服务的局域网 IP
-./deploy.sh --host 192.168.5.10 --lan-ip 192.168.5.20
+# 多网卡时指定用于证书和内网 IP 外链的宿主机地址
+./deploy.sh --host 192.168.5.10
 ```
 
-部署先校验包内文件、元数据、目标架构及 Compose 配置，校验通过才导入镜像；导入后检查镜像 ID，随后调用 `target_web.sh up --no-build`。本站 IP 自动检测失败时使用 `--host`；未配置局域网链接时提示输入另一台设备的私有 IPv4，回车可跳过。证书在解压目录的 `certs/` 生成或复用，两个容器健康后输出 HTTP 38080 和 HTTPS 38443 入口。
+部署先校验包内文件、元数据、目标架构、两个域名及 Compose 配置，再导入镜像并核对镜像 ID，随后调用 `target_web.sh up --no-build`。本站 IP 自动检测失败时使用 `--host`。证书在解压目录的 `certs/` 生成或复用，两个容器健康后输出 HTTP 38080 和 HTTPS 38443 入口。
 
-部署镜像标签固定取包内元数据。包内直接执行 `target_web.sh up` 也会沿用该标签并跳过构建；首次部署仍须使用 `deploy.sh` 导入镜像。环境变量 `TARGET_WEB_EXTERNAL_HOSTS` 和 `TARGET_WEB_LAN_IP_ORIGIN` 的用法与源码启动一致；运行脚本不保存这些配置，后续部署需再次传入。部署不修改系统 DNS/hosts、代理或证书信任，域名解析按下文配置。
+部署镜像标签固定取包内元数据。首次部署使用 `deploy.sh` 导入镜像，域名取自当前环境或默认值。包内执行 `target_web.sh up` 使用已导入的镜像。域名解析与证书信任由访问设备配置。
 
 ```bash
 ./target_web.sh status
@@ -164,7 +165,7 @@ cd target-web-1.0.0-linux-amd64
 ./target_web.sh down
 ```
 
-保留解压目录作为运行目录，运行期间不要移动或删除它，其中的证书目录通过只读挂载供前端使用。更新时可在新的包目录执行 `deploy.sh`，同一 Docker 上的 `tools-target-web` Compose 项目会重建为新镜像；新目录会生成自己的证书，因此 HTTPS 客户端可能需要重新信任。再次部署时应显式传入原有域名和局域网配置。
+保留解压目录作为运行目录，前端通过只读挂载使用其中的证书。使用 `deploy.sh` 重新部署时，自定义 IP 与域名由调用方再次传入。
 
 ## 页面与 API
 
@@ -234,110 +235,81 @@ curl --noproxy '*' --cacert certs/fullchain.pem -X PATCH https://127.0.0.1:38443
 
 首页入口 → `/links/` 二级目录 → 13 个三级分类页。分类与 HTML 技术特征决定各页中的演示区域；不递归生成大量子页面。
 
-三级页面的资源访问链接统一在新标签页打开，包括站内外普通链接、动态生成链接、暗链、死链、重定向入口及样例清单等资料链接，保留当前测试页面。文件链接由浏览器按下载响应处理。
+每个网页外链样例都有独立的 HTML 文件，URL 路径直接标识页面。例如，外部文章打开 `/fixtures/navigation/article.html`，帮助导航打开 `/fixtures/navigation/help.html`。嵌入页和各个重定向的落地页也各有自己的路径。
+
+可点击的网页外链、重定向入口和样例清单在新标签页打开。文件链接由浏览器按下载响应处理。面包屑和分类导航用于浏览各页。
 
 | 三级路径（`/links/` 下） | 分类 | 实际样例 |
 | --- | --- | --- |
-| `navigation/` | 页面跳转 | a href、动态 DOM、canonical、Open Graph、Twitter Card |
-| `javascript/` | JavaScript | script src、模块及依赖、动态加载、preload/prefetch/preconnect/dns-prefetch |
+| `navigation/` | 页面跳转 | 友情链接、外部文章、帮助导航与社交资料页，均使用 `a[href]` |
+| `javascript/` | JavaScript | `script[src]` 加载外部 SDK 和模块入口，`import` 加载模块依赖 |
 | `css/` | CSS | link stylesheet、@import、背景 url() |
 | `images/` | 图片 | PNG/JPG/GIF/SVG/WebP、picture/source、srcset |
 | `media/` | 音视频 | MP4、MP3、M3U8、source、外站播放器 |
-| `api/` | API | Fetch GET、XHR POST、GraphQL 查询与变量、失效接口 |
+| `api/` | API | Fetch GET、XHR POST、GraphQL 查询与变量 |
 | `websocket/` | WebSocket | WS / WSS 握手、文本回显、心跳、关闭 |
-| `iframe/` | 嵌入页面 | 独立文档、地图示意、状态组件、失效 iframe |
+| `iframe/` | 嵌入页面 | 独立文档、地图示意、状态组件 |
 | `downloads/` | 文件下载 | 有效 PDF/DOCX/ZIP/EXE 与附件响应头 |
 | `fonts/` | 字体 | @font-face 加载 WOFF/WOFF2/TTF/OTF |
-| `forms/` | 表单 | 原生 GET、POST urlencoded/multipart、formaction 覆盖 |
-| `redirects/` | 重定向 | 301/302/303/307/308、Meta Refresh、JS 跳转、失效跳转链 |
-| `ip-address/` | IP 地址链接 | 内站 HTTP/HTTPS、公网外站、局域网其他设备、内站 IP 暗链与 404/410 |
+| `forms/` | 表单 | 向外链测试域名原生提交 GET、POST urlencoded/multipart |
+| `redirects/` | 重定向 | 外链测试域名的 301/302/303/307/308、Meta Refresh、JS 跳转 |
+| `ip-address/` | IP 地址链接 | 外站 IP 链接（内网）的 HTTP、HTTPS 入口和一条公网 IP 诊断链接 |
 
-前 12 个分类页还包含站内暗链、站外暗链、站内 404、站外 410，以及正常折叠内容对照。IP 分类单独提供内站 IP 暗链和真实 404/410，不混入域名外站样例，也不预设公网或局域网服务的响应。暗链真实存在于 DOM，通过隐藏容器、透明或屏外定位隐藏；隐藏目标不在普通可见链接中重复出现。暗链表示可见性，死链表示可达性，站内/站外表示归属，这些维度分别记录。正常 script/link 资源声明不因为不可见就被当成暗链。
+`/links/cases.json` 提供 55 条样例记录，包含固定编号、页面、技术特征、目标、方法、触发方式、可见性和预期 HTTP 状态。以主域名为入口，所有样例的 `scope` 均为 `external`。IP 分类有 2 条 `ip_group=internal` 的内网链接和 1 条 `ip_group=public` 的公网链接。公网响应取决于目标服务，`expected_status` 为 null。
 
-`/links/cases.json` 提供 144 条样例记录，包含固定编号、页面、技术特征、目标、方法、触发方式、可见性和预期 HTTP 状态，是结果核对清单；需要独立衡量发现能力时，不把清单作为扫描起点。IP 分类占 7 条，公网目标固定为 `https://1.1.1.1/cdn-cgi/trace`；局域网目标未配置时 `target` 为 null，页面显示未配置说明。IP 记录另含 `ip_group`，取值为 `internal`、`public`、`lan`；原有 `scope` 继续表示站点归属，公网和局域网其他设备都为 `external`。这两个目标的 `expected_status` 始终为 null，表示不预设响应状态。跳转记录的状态是第一跳，仍应跟踪最终目标。DNS 预取与预连接没有 HTTP 响应，其方法和状态字段为 null。资源提示和社交元数据不保证浏览器主动请求；动态按钮、表单和 WS/WSS 需要实际交互触发。
+从分类页开始测试，使用清单核对发现的目标。跳转记录的 `target` 和 `expected_status` 对应入口，`final_target` 是最终页面。例如，`/lab/redirect/302/external/ok` 返回 302，`Location` 指向外链测试域名的 `/fixtures/redirects/302.html`。发送 API 请求、提交表单和建立 WS/WSS 连接均有对应控件。
 
-图片、字体、媒体和下载均为实际文件；`sample.exe` 是仅打印说明的 Windows 程序。M3U8 引用有效 MP3 Packed Audio 分片，播放需要原生支持 HLS 的浏览器。预置 404/410 会出现在浏览器网络面板和控制台中，这是正常测试数据。
+图片、字体、媒体和下载均为实际文件。`sample.exe` 是仅打印说明的 Windows 程序。M3U8 引用 MP3 Packed Audio 分片，播放需要原生支持 HLS 的浏览器。
 
-### 多域名与受控外站配置
+### 主域名与外链测试域名
 
-同一个前端服务支持多个域名，复用同一个容器、IP、HTTP 38080 与 HTTPS 38443 端口。任一配置域名都直接提供完整靶机首页、`/links/` 分类页、静态资源、同源 `/api`、`/lab/` 和 `/healthz`，保留浏览器访问时使用的域名；原有 `/fixtures/landing.html` 等演示地址继续可用。
+| 环境变量 | 默认域名 | 用途 |
+| --- | --- | --- |
+| `TARGET_WEB_MAIN_HOST` | `www.tools-tw-main.com` | 用户入口，访问首页、`/links/` 分类页和同源 API |
+| `TARGET_WEB_LINKS_HOST` | `www.tools-tw-links.com` | 页面里的受控站外链接、外部资源和固定站外重定向的目标 |
 
-通过 `TARGET_WEB_EXTERNAL_HOSTS` 设置逗号分隔的域名列表：
+两个域名共用部署 IP 和 Nginx 的 HTTP 38080、HTTPS 38443 入口。每个变量只接受一个小写 DNS 名称，两端可有空格或制表符。某项未设置或为空时，使用该项的默认域名。两个域名必须不同，列表、IP、URL、端口、路径、通配符和换行都会导致配置校验失败。
+
+例如，主站使用 `site.lab.test`，外链测试使用 `assets.lab.test`，在部署终端执行以下命令。
 
 ```bash
-TARGET_WEB_EXTERNAL_HOSTS=www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com \
-  ./target_web.sh up --host 192.168.5.10
+export TARGET_WEB_MAIN_HOST=site.lab.test
+export TARGET_WEB_LINKS_HOST=assets.lab.test
+./target_web.sh up --host 192.168.5.10
 
-# 离线包使用相同配置
-TARGET_WEB_EXTERNAL_HOSTS=www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com \
-  ./deploy.sh --host 192.168.5.10
+# 离线部署时，在新包的解压目录使用上述环境变量执行 ./deploy.sh --host 192.168.5.10
 ```
 
-域名统一使用 `TARGET_WEB_EXTERNAL_HOSTS` 配置，支持单个域名或逗号分隔的多个域名；列表未设置或为空时默认使用 `www.pz-target-web.com,www.pz-target-web-1.com,www.pz-target-web-2.com`。每一项须为合法的小写 DNS 名称，不填协议、端口、路径、通配符或 IP；允许逗号两侧的空格和制表符，重复域名保留首次出现的位置，空项、连续/末尾逗号及换行会被拒绝。非法列表不会回退到默认域名。
+使用旧配置 `TARGET_WEB_EXTERNAL_HOSTS` 的部署需要迁移。将原列表里用作外链的域名填入 `TARGET_WEB_LINKS_HOST`，将用户访问的域名填入 `TARGET_WEB_MAIN_HOST`。源码部署用 `up` 重新构建两个镜像，离线部署使用包含这两个配置项的新包。
 
-第一个域名作为外链演示资源和固定站外重定向的目标，所有域名共享同一份页面与样例清单。各域名都纳入证书 SAN，以及后端 CORS/WebSocket 的来源白名单。每个浏览器或扫描器所在设备都需配置所有域名的 DNS/hosts，例如部署 IP 为 `192.168.5.10` 时：
+在浏览器或扫描器所在设备上，把两个实际使用的域名都解析到部署主机。例如，采用默认域名且部署 IP 为 `192.168.5.10` 时，hosts 记录为
 
 ```text
-192.168.5.10 www.pz-target-web.com www.pz-target-web-1.com www.pz-target-web-2.com
+192.168.5.10 www.tools-tw-main.com www.tools-tw-links.com
 ```
 
-部署脚本不修改系统 hosts 或证书信任。自签名证书同时覆盖主站 IP 和全部配置域名，浏览器需要允许或信任相应入口使用的证书，HTTPS 子资源才能加载。可分别访问 `https://www.pz-target-web.com:38443/` 、`https://www.pz-target-web-1.com:38443/` 和 `https://www.pz-target-web-2.com:38443/` 检查首页。页面引用第一个域名的 HTTPS 样例资源；HTTP 页面可测试 WS 38080 和 WSS 38443，HTTPS 页面只启用 WSS，避免混合内容阻止连接。
+信任部署时生成的 HTTPS 证书后，从 `https://www.tools-tw-main.com:38443/links/` 进入测试。例如，“访问外链测试目标”会打开 `https://www.tools-tw-links.com:38443/fixtures/landing.html`。清单 `/links/cases.json` 的 `main_origin` 和 `external_origin` 分别标明主站和外链测试入口。通过宿主机 IP 访问主站时，受控外链也指向同一个外链测试域名。两个域名共用页面与接口，直接在外链测试域名下打开分类页时，指向该域名的资源会成为同源请求。
 
-外链清单的站内/站外标记以 IP 入口为对照：从 IP 访问时，第一个域名用于站外测试；从该域名访问时，相同域名的资源属于站内；从其他配置域名访问时，指向第一个域名的资源仍属于跨来源请求。需要核对清单中的站外样例时，从 `https://<靶机IP>:38443/links/` 开始扫描。所有入口都保留真实 404/410，不将缺失资源回退到首页。
-
-使用系统或浏览器代理时，将部署 IP 和外站域名加入直连列表；hosts 映射不能保证代理服务器也能解析该域名。命令行示例使用 `--noproxy '*'` 直接访问本地靶机。
-
-只使用一个域名时，直接填写一个名称：
-
-```bash
-TARGET_WEB_EXTERNAL_HOSTS=resources.lab.test ./target_web.sh up --host 192.168.5.10
-```
-
-域名配置变化后，使用相同环境变量重新执行 `up`（离线包也可重新执行 `deploy.sh`），更新证书检查、前端运行产物与后端允许来源；也需同步各访问设备的解析设置。运行脚本不保存域名列表，后续部署需再次传入。`TARGET_WEB_HOST` 由 `up --host` 或 IP 自动检测传入前端 IP 样例及后端来源配置。无需改 hosts 的命令行检查：
+域名变化后，在每台访问设备更新 DNS 或 hosts，再用相应环境变量执行 `up` 或离线包的 `deploy.sh`。HTTPS 证书覆盖宿主机 IP 和两个域名。后端允许这两个域名的 CORS 和 WebSocket 来源。HTTP 页面支持 WS 38080 和 WSS 38443，HTTPS 页面使用 WSS。使用代理时，将部署 IP 和两个域名加入直连列表。命令行也可用 `--resolve` 指定本次访问的地址。
 
 ```bash
 curl --noproxy '*' --cacert certs/fullchain.pem \
-  --resolve www.pz-target-web.com:38443:192.168.5.10 \
-  https://www.pz-target-web.com:38443/fixtures/landing.html
+  --resolve www.tools-tw-links.com:38443:192.168.5.10 \
+  https://www.tools-tw-links.com:38443/fixtures/landing.html
 ```
 
 ### IP 地址链接配置
 
-`/links/ip-address/` 仅使用 URL 中直接写出的 IPv4 地址，分组规则如下：
+从主域名打开 `/links/ip-address/`，可以点击两类直接写出 IPv4 地址的链接。
 
-| 分组 | 地址来源 | 约束 |
+| 分组 | 地址来源 | 访问目标 |
 | --- | --- | --- |
-| 内站 | `TARGET_WEB_HOST`，由启动脚本检测或 `--host` 指定 | 本站 IP 优先归内站，即使它使用私有地址；提供 HTTP 38080 和 HTTPS 38443 样例 |
-| 外站（公网） | 固定为 `https://1.1.1.1/cdn-cgi/trace` | 通过公网 IPv4 访问诊断文本，保留完整路径 |
-| 局域网 | 部署时输入 IP，或使用 `--lan-ip` / `TARGET_WEB_LAN_IP_ORIGIN` | 另一套服务所在设备的 RFC 1918 私有 IPv4，不能重复本站 IP |
+| 外站 IP 链接（内网） | `TARGET_WEB_HOST`，由启动脚本自动检测或 `--host` 指定 | 通过宿主机 IPv4 访问同一套 `target_web`，HTTP 使用 38080，HTTPS 使用 38443 |
+| 外站 IP 链接（公网） | 固定为 `https://1.1.1.1/cdn-cgi/trace` | 点击后打开公网诊断文本，实际响应取决于网络和目标服务 |
 
-公网链接直接写入 HTML 与 `cases.json`，无需配置，不再读取 `TARGET_WEB_PUBLIC_IP_ORIGIN`。页面保留实际目标地址，点击后在新标签页打开，不自动请求或预设响应状态。
+内网 HTTP 和 HTTPS 样例分别打开 `/fixtures/ip-address/http.html` 和 `/fixtures/ip-address/https.html`。例如，宿主机 IPv4 为 `192.168.5.10` 时，从主域名的 IP 分类页点击“通过 HTTPS 访问内网 IP”，会打开 `https://192.168.5.10:38443/fixtures/ip-address/https.html`。证书同时覆盖主域名和宿主机地址。
 
-在另一台局域网设备部署相同服务后，运行 `./target_web.sh up`，在提示中输入该设备的 IP：
-
-```text
-请输入另一套 target_web 的局域网 IPv4（例如 192.168.5.20，回车跳过）：192.168.5.20
-局域网测试链接：https://192.168.5.20:38443/
-```
-
-输入只接受裸 IPv4，不带协议、端口或路径；局域网范围为 `10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`，不能与 `TARGET_WEB_HOST` 相同。非法输入会重新提示；回车跳过，输入流中断则取消部署。输入不会保存到配置文件，下一次部署重新输入，适合设备 IP 变化的场景。HTTPS 使用另一套服务自己的证书与 38443 端口。
-
-自动部署或需要直接指定时，使用仅适用于 `up` 的 `--lan-ip`：
-
-```bash
-./target_web.sh up --host 192.168.5.10 --lan-ip 192.168.5.20
-```
-
-也可沿用 `TARGET_WEB_LAN_IP_ORIGIN` 指定 HTTP 或其他端口，例如：
-
-```bash
-TARGET_WEB_LAN_IP_ORIGIN=https://192.168.5.20:38443 \
-  ./target_web.sh up --host 192.168.5.10
-```
-
-入口环境变量接受 `http(s)://IPv4[:端口]` 和可选末尾 `/`，不接受域名、IPv6、认证信息、路径、查询参数或片段；端口范围为 1–65535，不使用前导零。`--lan-ip` 优先于入口环境变量；已有显式配置时不再提示。无交互终端且未配置时直接跳过，不等待输入；页面显示说明，清单保留记录但目标为 null，不生成空链接。启动脚本在生成证书和构建前校验配置，容器入口再次校验；直接运行 Compose 时由容器拒绝错误配置。局域网链接访问目标根路径并在新标签页打开，不自动探测设备。
-
-启动时将本站 IP 和局域网入口写入 HTML 与 `cases.json`，无需执行 JavaScript 即可发现链接。设备地址变化后重新执行 `up` 并输入新 IP，或通过参数/环境变量传入；已构建新版本镜像时可添加 `--no-build`。直接运行 Compose 没有交互提示，须提供 `TARGET_WEB_HOST` 和需要的 `TARGET_WEB_LAN_IP_ORIGIN`；本站地址省略时默认为 `127.0.0.1`，只适用于同机访问。IP 配置不替代其他分类使用的 `TARGET_WEB_EXTERNAL_HOSTS` 域名列表。
+前端启动时将宿主机 IPv4 写入 HTML 和 `cases.json`。宿主机地址变化后，重新执行 `./target_web.sh up` 即可更新。多网卡可用 `--host` 指定地址。直接使用 Compose 时，通过 `TARGET_WEB_HOST` 提供裸 IPv4，省略时默认为 `127.0.0.1`，仅适合同机访问。
 
 ### 后端样例契约
 
@@ -348,7 +320,7 @@ TARGET_WEB_LAN_IP_ORIGIN=https://192.168.5.20:38443 \
 | `/lab/form` | GET/HEAD/POST | GET、urlencoded 或 multipart 文本字段，name 必填；返回实际收到的内容 |
 | `/lab/ws` | GET 升级 | 真实 WebSocket 文本回显，4 KiB 消息限制、20 秒心跳、连接最多 2 分钟 |
 | `/lab/status/404`、`/lab/status/410` | GET/HEAD | 对应真实错误状态，附 X-Lab-Case |
-| `/lab/redirect/{code}/{scope}/{target}` | GET/HEAD | code 为 301/302/303/307/308，scope 为 internal/external，target 为 ok/missing；只跳转到固定演示目标 |
+| `/lab/redirect/{code}/{scope}/{target}` | GET/HEAD | `code` 可取 301/302/303/307/308。`ok` 指向 `/fixtures/redirects/{code}.html`，`internal` 返回相对地址，`external` 返回外链测试域名的完整地址。`missing` 指向固定错误接口 |
 
 以上已知路径提供 OPTIONS；不支持的方法返回 405，未知路径返回 404。JSON 与表单请求体上限 16 KiB；只接收演示文本，不接收文件上传。`/lab/` 允许的来源为配置主站 IP、localhost/回环和全部配置域名对应的 HTTP 38080 和 HTTPS 38443 入口，未配置来源与 `Origin: null` 返回 403，不放宽协议或端口。公开静态演示资源允许无凭据跨域；媒体支持 Range，文件返回正确类型及 Content-Disposition。重定向不接受任意 URL。
 
@@ -370,9 +342,9 @@ TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build
 
 ## HTTPS 证书
 
-生成方式参考 `FutureConsole/deploy/lib/cert.sh` 的 `gen_self_signed`：ECDSA P-256 显式命名曲线、有效期 825 天；SAN 包含指定宿主机 IPv4、`localhost`、`127.0.0.1` 和 `TARGET_WEB_EXTERNAL_HOSTS` 中的全部域名（列表未设置或为空时使用默认域名）；设置 `CA:FALSE`、`digitalSignature`、`serverAuth`。
+自签名证书使用 ECDSA P-256 显式命名曲线，有效期 825 天。SAN 包含指定宿主机 IPv4、`localhost`、`127.0.0.1`、主域名 `TARGET_WEB_MAIN_HOST` 和外链测试域名 `TARGET_WEB_LINKS_HOST`。证书用途为 `CA:FALSE`、`digitalSignature`、`serverAuth`。
 
-证书文件为 `certs/fullchain.pem` 和 `certs/privkey.pem`。私钥权限 600，仅只读挂载到前端容器 `/etc/nginx/certs`，不进入任一镜像。Nginx 在启动时加载并校验证书。每次 `up` 检查证书，缺失、损坏、密钥不配对、IP 或任一配置域名不匹配、有效期不足 30 天时重新生成；否则复用。增加域名后如旧证书未覆盖该域名，将自动重签。`up` 重建容器以载入证书，`down` 保留证书。
+证书文件为 `certs/fullchain.pem` 和 `certs/privkey.pem`。私钥权限 600，仅只读挂载到前端容器 `/etc/nginx/certs`，不进入任一镜像。每次 `up` 检查证书与私钥是否齐全、配对，剩余有效期是否超过 30 天，以及证书是否覆盖当前 IP、回环地址和两个域名。任一检查失败就重新签发。`up` 重建容器并由 Nginx 载入证书，`down` 保留证书。
 
 自签名证书默认不受浏览器信任。使用 `--cacert` 可校验证书和访问地址：
 
