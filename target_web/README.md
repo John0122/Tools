@@ -29,9 +29,10 @@ target_web/
 │   ├── index.html
 │   ├── css/style.css
 │   ├── js/app.js
-│   ├── links/                 # 二级目录、13 个三级分类页、样例清单
+│   ├── links/                 # 外链目录、13 个分类页和统一样例清单
 │   ├── fixtures/              # 真实演示资源与素材许可证
-│   ├── docker-entrypoint.d/   # 校验并注入受控域名及 IP 入口
+│   ├── monitoring-round-2/    # 第二轮的目录、导航分类页、清单、公告和恢复的预约指南
+│   ├── docker-entrypoint.d/   # 选择监测轮次并注入域名及 IP
 │   ├── nginx/                 # 静态服务、HTTPS、反向代理配置
 │   └── Dockerfile
 ├── backend/
@@ -101,7 +102,7 @@ TARGET_WEB_IMAGE_TAG="$(./build.sh --print-tag)" docker compose up -d --no-build
 
 离线升级时，先解压新包，再在**新包目录**执行同一命令。脚本校验包的完整性和架构，导入包内标签对应的两个镜像，并核对镜像 ID 后切换容器。
 
-两种升级方式默认沿用当前 Compose 项目已部署的 IP、主域名和外链测试域名。脚本优先读取前端容器，再从后端补齐缺失值。显式传入的 `--host`、`TARGET_WEB_MAIN_HOST` 和 `TARGET_WEB_LINKS_HOST` 可覆盖对应设置，`TARGET_WEB_HOST` 也可指定 IP，`--host` 优先。没有现有配置时，脚本检测宿主机 IPv4 并使用默认域名。
+两种升级方式默认沿用当前 Compose 项目已部署的 IP、主域名、外链测试域名和前端监测轮次。脚本优先读取前端容器，再从后端补齐缺失的地址。显式传入的 `--host`、`TARGET_WEB_MAIN_HOST`、`TARGET_WEB_LINKS_HOST` 和 `TARGET_WEB_MONITOR_ROUND` 可覆盖对应设置，`TARGET_WEB_HOST` 也可指定 IP，`--host` 优先。没有现有配置时，脚本检测宿主机 IPv4，使用默认域名和第 1 轮。
 
 证书取自脚本所在部署目录的 `certs/`。已有证书匹配且有效时直接复用。新包目录首次签发证书后，HTTPS 客户端需要信任新证书。
 
@@ -249,17 +250,17 @@ curl --noproxy '*' --cacert certs/fullchain.pem -X PATCH https://127.0.0.1:38443
 
 ## 外链检测页面
 
-首页入口 → `/links/` 二级目录 → 13 个三级分类页。分类与 HTML 技术特征决定各页中的演示区域；不递归生成大量子页面。
+首页的“外链检测”进入 `/links/`。目录显示当前轮次、全站去重后的目标数和 13 个分类各自的目标数。展开“重复引用的目标”可以查看哪些分类页引用了同一地址。例如，`sample.svg` 同时用于 CSS 背景、图片和视频封面，全站计为 1 个目标，保留 3 个来源页。
 
-每个网页外链样例都有独立的 HTML 文件，URL 路径直接标识页面。例如，外部文章打开 `/fixtures/navigation/article.html`，帮助导航打开 `/fixtures/navigation/help.html`。嵌入页和各个重定向的落地页也各有自己的路径。
+指向网页的样例使用独立路径。例如，外部文章打开 `/fixtures/navigation/article.html`，帮助导航打开 `/fixtures/navigation/help.html`。固定死链由状态接口返回 404 或 410。跨轮失效和恢复的资料由 Nginx 提供，文件存在时返回 200，缺失时返回 404。
 
 可点击的网页外链、重定向入口和样例清单在新标签页打开。文件链接由浏览器按下载响应处理。面包屑和分类导航用于浏览各页。
 
 | 三级路径（`/links/` 下） | 分类 | 实际样例 |
 | --- | --- | --- |
-| `navigation/` | 页面跳转 | 友情链接、外部文章、帮助导航与社交资料页，均使用 `a[href]` |
+| `navigation/` | 页面跳转 | 资料导航、隐藏链接、200/404/410、软 404，以及跨轮的链接增删、失效、恢复、改址和正文变化 |
 | `javascript/` | JavaScript | `script[src]` 加载外部 SDK 和模块入口，`import` 加载模块依赖 |
-| `css/` | CSS | link stylesheet、@import、背景 url() |
+| `css/` | CSS | 外部样式表、`@import`、背景 `url()` 及后台加载的合作方样式表 |
 | `images/` | 图片 | PNG/JPG/GIF/SVG/WebP、picture/source、srcset |
 | `media/` | 音视频 | MP4、MP3、M3U8、source、外站播放器 |
 | `api/` | API | Fetch GET、XHR POST、GraphQL 查询与变量 |
@@ -268,14 +269,45 @@ curl --noproxy '*' --cacert certs/fullchain.pem -X PATCH https://127.0.0.1:38443
 | `downloads/` | 文件下载 | 有效 PDF/DOCX/ZIP/EXE 与附件响应头 |
 | `fonts/` | 字体 | @font-face 加载 WOFF/WOFF2/TTF/OTF |
 | `forms/` | 表单 | 向外链测试域名原生提交 GET、POST urlencoded/multipart |
-| `redirects/` | 重定向 | 外链测试域名的 301/302/303/307/308、Meta Refresh、JS 跳转 |
+| `redirects/` | 重定向 | HTTP 301/302/303/307/308、Meta Refresh、JS 跳转，以及首跳 302、最终返回 410 的入口 |
 | `ip-address/` | IP 地址链接 | 外站 IP 链接（内网）的 HTTP、HTTPS 入口和一条公网 IP 诊断链接 |
 
-`/links/cases.json` 提供 55 条样例记录，包含固定编号、页面、技术特征、目标、方法、触发方式、可见性和预期 HTTP 状态。以主域名为入口，所有样例的 `scope` 均为 `external`。IP 分类有 2 条 `ip_group=internal` 的内网链接和 1 条 `ip_group=public` 的公网链接。公网响应取决于目标服务，`expected_status` 为 null。
+`/links/cases.json` 每轮提供 61 个不同目标和 67 条样例，顶层 `round` 表示当前轮次。`targets` 按完整 `target` 地址精确去重，协议、主机、端口、路径和查询串都参与比较。`targets[目标地址][来源页]` 给出该页对应的样例编号列表。例如，`/lab/form` 只计 1 个目标，表单分类保留 GET、POST 文本和 POST 多段表单的 3 个编号。
 
-从分类页开始测试，使用清单核对发现的目标。跳转记录的 `target` 和 `expected_status` 对应入口，`final_target` 是最终页面。例如，`/lab/redirect/302/external/ok` 返回 302，`Location` 指向外链测试域名的 `/fixtures/redirects/302.html`。发送 API 请求、提交表单和建立 WS/WSS 连接均有对应控件。
+`cases` 按样例编号保留来源分类与页面、技术特征、目标、请求方法、触发方式、可见性和预期 HTTP 状态。浏览器通过 `link[rel=stylesheet]` 或 `@import` 加载的外部样式表统一标为 `visibility=background`。以主域名为入口，所有样例的 `scope` 均为 `external`。IP 分类有 2 条 `ip_group=internal` 的内网链接和 1 条 `ip_group=public` 的公网链接。公网响应取决于目标服务，`expected_status` 为 null。
+
+从分类页开始测试，使用清单核对发现的目标。跳转记录的 `target` 和 `expected_status` 对应首跳，`final_target` 是最终地址。例如，`/lab/redirect/302/external/ok` 返回 302，`Location` 指向外链测试域名的 `/fixtures/redirects/302.html`。发送 API 请求、提交表单和建立 WS/WSS 连接均有对应控件。
 
 图片、字体、媒体和下载均为实际文件。`sample.exe` 是仅打印说明的 Windows 程序。M3U8 引用 MP3 Packed Audio 分片，播放需要原生支持 HLS 的浏览器。
+
+### 外链监测对照
+
+两轮都从主域名的 `/links/` 进入。每轮有 12 条带 `monitoring-` 编号的监测样例，其中 10 条在页面跳转分类。两份完整清单共有 68 个不同编号，每轮各有一条独有记录。保留第一轮清单，切换后按编号和来源页比较。
+
+| 页面跳转分类中的链接 | 第一轮 | 第二轮 |
+| --- | --- | --- |
+| 上期活动简报 `monitoring-removed` | 来源页有链接，目标返回 200 | 来源页移除链接，目标仍返回 200 |
+| 开放日报名指南 `monitoring-added` | 来源页未引用，目标可访问 | 来源页新增链接，目标返回 200 |
+| 场馆开放时间 `monitoring-newly-broken` | 返回 200 | 同一地址返回 404 |
+| 团体预约指南 `monitoring-restored` | 返回 404 | 同一地址恢复为 200 |
+| 合作机构目录 `monitoring-partner` | 指向 `reading-room.html` | 链接文字相同，改为指向 `archive.html` |
+| 合作服务公告 `monitoring-notice` | 公告写明到一楼服务台领取 | 同一地址仍返回 200，正文改为到二楼档案阅览室领取 |
+
+导航页还有三条固定资料链接，分别返回 200、404 和 410。隐藏的合作方通讯录标为 `visibility=hidden`、`trigger=source-only`。往届活动手册 `monitoring-soft-404` 两轮都返回 200，正文提示资料不存在。清单分别用 `expected_status=200` 和 `expected_health=soft-404` 记录 HTTP 状态和内容判断，`expected_text` 给出预期正文，可与同样返回 200 的正常公告对照。
+
+另外两条监测样例分别在 `/links/css/` 和 `/links/redirects/`。合作方样式表随页面加载，标为 `visibility=background`、`trigger=load`。重定向入口返回 302，跟随 `Location` 后返回 410，清单分别记录 `expected_status`、`final_target` 和 `expected_final_status`。
+
+源码部署示例使用同一个宿主机 IP，两个轮次须沿用相同的主域名和外链测试域名。
+
+```bash
+# 第一次部署并记录第 1 轮巡检结果
+TARGET_WEB_MONITOR_ROUND=1 ./target_web.sh up --host 192.168.5.10
+
+# 第一次巡检结束后，复用相同镜像切到第 2 轮，再扫同一入口
+TARGET_WEB_MONITOR_ROUND=2 ./target_web.sh up --no-build --host 192.168.5.10
+```
+
+离线包首次使用 `./deploy.sh` 导入镜像，此后也可用上述 `up --no-build` 切换。省略轮次的 `up` 使用第 1 轮，`upgrade` 优先沿用现有前端容器的轮次。切换会重建容器，待命令报告健康后再巡检。需要再次采集基线时，以轮次 1 运行同一条 `up --no-build` 命令。
 
 ### 主域名与外链测试域名
 

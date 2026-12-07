@@ -1,4 +1,4 @@
-"""校验升级时的地址优先级。Docker 查询由本地数据替代。"""
+"""校验升级时的地址与巡检轮次优先级。Docker 查询由本地数据替代。"""
 
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ docker() {
 }
 . "$1/scripts/upgrade-hosts.sh"
 inherit_upgrade_hosts "$1" "$2"
-printf '%s\n' "$TARGET_WEB_HOST" "${TARGET_WEB_MAIN_HOST:-}" "${TARGET_WEB_LINKS_HOST:-}"
+printf '%s\n' "$TARGET_WEB_HOST" "${TARGET_WEB_MAIN_HOST:-}" "${TARGET_WEB_LINKS_HOST:-}" "${TARGET_WEB_MONITOR_ROUND:-}"
 '''
 
 
@@ -28,7 +28,7 @@ class UpgradeHostTests(unittest.TestCase):
     def resolve(self, frontend="", backend="", host="", **overrides):
         # 清空调用终端的部署设置，使每个场景只有显式传入的值。
         env = {**os.environ, "TARGET_WEB_HOST": "", "TARGET_WEB_MAIN_HOST": "",
-               "TARGET_WEB_LINKS_HOST": "", "FRONT_SETTINGS": frontend,
+               "TARGET_WEB_LINKS_HOST": "", "TARGET_WEB_MONITOR_ROUND": "", "FRONT_SETTINGS": frontend,
                "BACK_SETTINGS": backend, **overrides}
         result = subprocess.run(["bash", "-c", READ_HOSTS, "upgrade", str(ROOT), host],
                                 env=env, capture_output=True, text=True, check=True)
@@ -39,7 +39,7 @@ class UpgradeHostTests(unittest.TestCase):
                     "TARGET_WEB_LINKS_HOST=links.lab.test")
         settings = self.resolve(frontend, host="192.168.5.30", TARGET_WEB_HOST="192.168.5.10",
                                 TARGET_WEB_MAIN_HOST="new.lab.test")
-        self.assertEqual(settings, ["192.168.5.30", "new.lab.test", "links.lab.test"])
+        self.assertEqual(settings, ["192.168.5.30", "new.lab.test", "links.lab.test", ""])
 
     def test_backend_supplies_missing_settings(self):
         backend = ("TARGET_WEB_HOST=192.168.5.40\nTARGET_WEB_MAIN_HOST=main.lab.test\n"
@@ -48,7 +48,15 @@ class UpgradeHostTests(unittest.TestCase):
                                       ("TARGET_WEB_HOST=192.168.5.30", "192.168.5.30")):
             with self.subTest(frontend=frontend):
                 self.assertEqual(self.resolve(frontend, backend),
-                                 [expected_ip, "main.lab.test", "links.lab.test"])
+                                 [expected_ip, "main.lab.test", "links.lab.test", ""])
+
+    def test_round_is_inherited_from_frontend_with_explicit_hosts(self):
+        # 即使地址已给全，升级仍要沿用前端的轮次；显式轮次优先。
+        hosts = {"TARGET_WEB_HOST": "192.168.5.30", "TARGET_WEB_MAIN_HOST": "main.lab.test",
+                 "TARGET_WEB_LINKS_HOST": "links.lab.test"}
+        frontend = "TARGET_WEB_MONITOR_ROUND=2"
+        self.assertEqual(self.resolve(frontend, **hosts)[-1], "2")
+        self.assertEqual(self.resolve(frontend, TARGET_WEB_MONITOR_ROUND="1", **hosts)[-1], "1")
 
     def test_empty_project_leaves_addresses_for_startup_defaults(self):
-        self.assertEqual(self.resolve(), ["", "", ""])
+        self.assertEqual(self.resolve(), ["", "", "", ""])

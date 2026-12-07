@@ -91,7 +91,7 @@ for ref in "${IMAGE_REFS[@]}"; do
 done
 
 # 宿主机的证书、升级配置与地址校验脚本随包校验，证书私钥留在部署目录。
-FILES=(compose.yaml deploy.sh target_web.sh README.md scripts/generate-cert.sh scripts/upgrade-hosts.sh
+FILES=(compose.yaml deploy.sh target_web.sh README.md scripts/generate-cert.sh scripts/upgrade-hosts.sh scripts/monitor-round.sh
   frontend/docker-entrypoint.d/ip-origin.awk frontend/docker-entrypoint.d/site-domains.sh)
 for file in "${FILES[@]}"; do
   mkdir -p "$BUNDLE/$(dirname -- "$file")"

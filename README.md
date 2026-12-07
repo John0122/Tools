@@ -6,7 +6,7 @@
 
 | 工具 | 用途 | 技术栈 | 文档 |
 | --- | --- | --- | --- |
-| `target_web` | Web 靶机，提供九种 HTTP 方法与 13 类外链检测页面，涵盖外部资源、接口、重定向及内网和公网 IP 链接 | 原生 HTML / JavaScript / CSS、Go、Nginx、Docker Compose | [使用说明](target_web/README.md) |
+| `target_web` | Web 靶机，提供九种 HTTP 方法及 13 类外链样例，每轮 67 条样例对应 61 个不同目标，可对照链接增删、失效与恢复、软 404 和正文变化 | 原生 HTML / JavaScript / CSS、Go、Nginx、Docker Compose | [使用说明](target_web/README.md) |
 
 ## 快速启动 target_web
 
@@ -39,6 +39,8 @@ cd target_web
 页面支持 GET、HEAD、POST、PUT、PATCH、DELETE、OPTIONS、TRACE、CONNECT 九种方法，展示真实响应的状态码、耗时、响应头和正文。其中 TRACE、CONNECT 由后端向固定接口代发；CONNECT 返回 501 和方法说明，不建立隧道。
 
 首页“外链检测”进入 `/links/` 目录。从主域名打开分类页，可测试外部资源、动态请求、GraphQL、WebSocket、表单与重定向。“外站 IP 链接（内网）”通过 HTTP 或 HTTPS 访问宿主机 IPv4，“外站 IP 链接（公网）”指向 `https://1.1.1.1/cdn-cgi/trace`。[IP 地址链接配置](target_web/README.md#ip-地址链接配置) · [外链检测页面](target_web/README.md#外链检测页面)
+
+在“页面跳转外链”可核对隐藏导航和软 404。对比两轮还能看到链接新增或撤下、原地址失效或恢复、友情链接改址及公告正文变化。“CSS 外链”提供后台加载的样式表，“重定向外链”提供 302 跳至 410 的入口。各轮结果都在 `/links/cases.json` 核对。[两轮巡检说明](target_web/README.md#外链监测对照)
 
 在 `target_web/` 目录中管理服务：
 

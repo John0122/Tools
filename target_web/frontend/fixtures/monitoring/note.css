@@ -1,0 +1,2 @@
+/* 标记由外部样式表修饰的说明。 */
+.monitor-resource { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }

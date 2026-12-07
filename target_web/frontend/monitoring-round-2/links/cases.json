@@ -1,0 +1,1211 @@
+{
+  "service": "target_web",
+  "main_origin": "https://__LAB_MAIN_HOST__:38443",
+  "external_origin": "https://__LAB_EXTERNAL_HOST__:38443",
+  "round": 2,
+  "categories": [
+    {
+      "slug": "navigation",
+      "title": "页面跳转外链",
+      "path": "/links/navigation/"
+    },
+    {
+      "slug": "javascript",
+      "title": "JavaScript 外链",
+      "path": "/links/javascript/"
+    },
+    {
+      "slug": "css",
+      "title": "CSS 外链",
+      "path": "/links/css/"
+    },
+    {
+      "slug": "images",
+      "title": "图片外链",
+      "path": "/links/images/"
+    },
+    {
+      "slug": "media",
+      "title": "音视频外链",
+      "path": "/links/media/"
+    },
+    {
+      "slug": "api",
+      "title": "API 外链",
+      "path": "/links/api/"
+    },
+    {
+      "slug": "websocket",
+      "title": "WebSocket 外链",
+      "path": "/links/websocket/"
+    },
+    {
+      "slug": "iframe",
+      "title": "iframe 外链",
+      "path": "/links/iframe/"
+    },
+    {
+      "slug": "downloads",
+      "title": "文件下载外链",
+      "path": "/links/downloads/"
+    },
+    {
+      "slug": "fonts",
+      "title": "字体外链",
+      "path": "/links/fonts/"
+    },
+    {
+      "slug": "forms",
+      "title": "表单提交外链",
+      "path": "/links/forms/"
+    },
+    {
+      "slug": "redirects",
+      "title": "重定向外链",
+      "path": "/links/redirects/"
+    },
+    {
+      "slug": "ip-address",
+      "title": "IP 地址链接",
+      "path": "/links/ip-address/"
+    }
+  ],
+  "targets": {
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/friend.html": {
+      "/links/navigation/": [
+        "navigation-friend"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/article.html": {
+      "/links/navigation/": [
+        "navigation-article"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/help.html": {
+      "/links/navigation/": [
+        "navigation-help"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/social.html": {
+      "/links/navigation/": [
+        "navigation-social"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/available.html": {
+      "/links/navigation/": [
+        "monitoring-available"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/status/404": {
+      "/links/navigation/": [
+        "monitoring-not-found"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/status/410": {
+      "/links/navigation/": [
+        "monitoring-gone"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/event-handbook.html": {
+      "/links/navigation/": [
+        "monitoring-soft-404"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/directory.html": {
+      "/links/navigation/": [
+        "monitoring-hidden-navigation"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/archive.html": {
+      "/links/navigation/": [
+        "monitoring-partner"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/notice.html": {
+      "/links/navigation/": [
+        "monitoring-notice"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/visit-hours.html": {
+      "/links/navigation/": [
+        "monitoring-newly-broken"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/booking-guide.html": {
+      "/links/navigation/": [
+        "monitoring-restored"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/open-day.html": {
+      "/links/navigation/": [
+        "monitoring-added"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo-sdk.js": {
+      "/links/javascript/": [
+        "javascript-demo-sdk.js"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo-module.js": {
+      "/links/javascript/": [
+        "javascript-demo-module.js"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/module-child.js": {
+      "/links/javascript/": [
+        "javascript-module-import"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo.css": {
+      "/links/css/": [
+        "css-stylesheet"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/imported.css": {
+      "/links/css/": [
+        "css-import"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.svg": {
+      "/links/css/": [
+        "css-background"
+      ],
+      "/links/images/": [
+        "images-sample.svg"
+      ],
+      "/links/media/": [
+        "media-poster"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/note.css": {
+      "/links/css/": [
+        "monitoring-stylesheet"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.png": {
+      "/links/images/": [
+        "images-sample.png"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.jpg": {
+      "/links/images/": [
+        "images-sample.jpg",
+        "images-srcset"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.gif": {
+      "/links/images/": [
+        "images-sample.gif"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/cherry.webp": {
+      "/links/images/": [
+        "images-cherry.webp"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/flower.mp4": {
+      "/links/media/": [
+        "media-video"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/t-rex-roar.mp3": {
+      "/links/media/": [
+        "media-audio"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/sample.m3u8": {
+      "/links/media/": [
+        "media-hls"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/roar-hls.mp3": {
+      "/links/media/": [
+        "media-hls-segment"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/player.html": {
+      "/links/media/": [
+        "media-player"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/rest?name=Fetch&case=api-fetch": {
+      "/links/api/": [
+        "api-fetch"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/rest?case=api-xhr": {
+      "/links/api/": [
+        "api-xhr"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/graphql": {
+      "/links/api/": [
+        "api-graphql"
+      ]
+    },
+    "ws://__LAB_EXTERNAL_HOST__:38080/lab/ws": {
+      "/links/websocket/": [
+        "websocket-ws"
+      ]
+    },
+    "wss://__LAB_EXTERNAL_HOST__:38443/lab/ws": {
+      "/links/websocket/": [
+        "websocket-wss"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/embedded.html": {
+      "/links/iframe/": [
+        "iframe-embedded"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/map.html": {
+      "/links/iframe/": [
+        "iframe-map"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/widget.html": {
+      "/links/iframe/": [
+        "iframe-widget"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.pdf": {
+      "/links/downloads/": [
+        "downloads-pdf"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.docx": {
+      "/links/downloads/": [
+        "downloads-docx"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.zip": {
+      "/links/downloads/": [
+        "downloads-zip"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.exe": {
+      "/links/downloads/": [
+        "downloads-exe"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.woff": {
+      "/links/fonts/": [
+        "fonts-woff"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.woff2": {
+      "/links/fonts/": [
+        "fonts-woff2",
+        "fonts-preload"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.ttf": {
+      "/links/fonts/": [
+        "fonts-ttf"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.otf": {
+      "/links/fonts/": [
+        "fonts-otf"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/demo-fonts.css": {
+      "/links/fonts/": [
+        "fonts-stylesheet"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/form": {
+      "/links/forms/": [
+        "forms-get",
+        "forms-post",
+        "forms-multipart"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/301/external/ok": {
+      "/links/redirects/": [
+        "redirects-301-external"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/302/external/ok": {
+      "/links/redirects/": [
+        "redirects-302-external"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/303/external/ok": {
+      "/links/redirects/": [
+        "redirects-303-external"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/307/external/ok": {
+      "/links/redirects/": [
+        "redirects-307-external"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/308/external/ok": {
+      "/links/redirects/": [
+        "redirects-308-external"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/302/external/missing": {
+      "/links/redirects/": [
+        "monitoring-redirect-gone"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/meta-redirect.html": {
+      "/links/redirects/": [
+        "redirects-meta"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/meta.html": {
+      "/links/redirects/": [
+        "redirects-meta-target"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/js-redirect.html": {
+      "/links/redirects/": [
+        "redirects-js"
+      ]
+    },
+    "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/js.html": {
+      "/links/redirects/": [
+        "redirects-js-target"
+      ]
+    },
+    "http://__LAB_INTERNAL_HOST__:38080/fixtures/ip-address/http.html": {
+      "/links/ip-address/": [
+        "ip-address-http"
+      ]
+    },
+    "https://__LAB_INTERNAL_HOST__:38443/fixtures/ip-address/https.html": {
+      "/links/ip-address/": [
+        "ip-address-https"
+      ]
+    },
+    "https://1.1.1.1/cdn-cgi/trace": {
+      "/links/ip-address/": [
+        "ip-address-public"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "navigation-friend",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/friend.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "navigation-article",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/article.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "navigation-help",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/help.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "navigation-social",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/navigation/social.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-available",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/available.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-not-found",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/status/404",
+      "expected_status": 404,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-gone",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/status/410",
+      "expected_status": 410,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-soft-404",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/event-handbook.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "expected_health": "soft-404",
+      "expected_text": "您查找的活动资料不存在。"
+    },
+    {
+      "id": "monitoring-hidden-navigation",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[hidden][href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/directory.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "hidden",
+      "method": "GET",
+      "trigger": "source-only"
+    },
+    {
+      "id": "monitoring-partner",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/archive.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-notice",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/notice.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "expected_text": "合作资料改由二楼档案阅览室发放。"
+    },
+    {
+      "id": "monitoring-newly-broken",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/visit-hours.html",
+      "expected_status": 404,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-restored",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/booking-guide.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "monitoring-added",
+      "category": "navigation",
+      "page": "/links/navigation/",
+      "feature": "a[href]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/open-day.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "javascript-demo-sdk.js",
+      "category": "javascript",
+      "page": "/links/javascript/",
+      "feature": "script[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo-sdk.js",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "javascript-demo-module.js",
+      "category": "javascript",
+      "page": "/links/javascript/",
+      "feature": "script[type=module][src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo-module.js",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "javascript-module-import",
+      "category": "javascript",
+      "page": "/links/javascript/",
+      "feature": "JS import",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/module-child.js",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "css-stylesheet",
+      "category": "css",
+      "page": "/links/css/",
+      "feature": "link[rel=stylesheet]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/demo.css",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "background",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "css-import",
+      "category": "css",
+      "page": "/links/css/",
+      "feature": "CSS @import",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/imported.css",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "background",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "css-background",
+      "category": "css",
+      "page": "/links/css/",
+      "feature": "CSS url()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.svg",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "monitoring-stylesheet",
+      "category": "css",
+      "page": "/links/css/",
+      "feature": "link[rel=stylesheet]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/monitoring/note.css",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "background",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-sample.png",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.png",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-sample.jpg",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.jpg",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-sample.gif",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.gif",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-sample.svg",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.svg",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-cherry.webp",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/cherry.webp",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "images-srcset",
+      "category": "images",
+      "page": "/links/images/",
+      "feature": "img[srcset] / source[srcset]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.jpg",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "media-video",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "video / source[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/flower.mp4",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "media-audio",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "audio[src] / source[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/t-rex-roar.mp3",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "media-hls",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "source[src] / M3U8",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/sample.m3u8",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "media-poster",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "video[poster]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/images/sample.svg",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "media-hls-segment",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "M3U8 Packed Audio segment",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/media/roar-hls.mp3",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "play"
+    },
+    {
+      "id": "media-player",
+      "category": "media",
+      "page": "/links/media/",
+      "feature": "iframe[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/player.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "scroll"
+    },
+    {
+      "id": "api-fetch",
+      "category": "api",
+      "page": "/links/api/",
+      "feature": "fetch()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/rest?name=Fetch&case=api-fetch",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "api-xhr",
+      "category": "api",
+      "page": "/links/api/",
+      "feature": "XMLHttpRequest",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/rest?case=api-xhr",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "POST",
+      "trigger": "click"
+    },
+    {
+      "id": "api-graphql",
+      "category": "api",
+      "page": "/links/api/",
+      "feature": "POST · application/json · GraphQL",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/graphql",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "POST",
+      "trigger": "click"
+    },
+    {
+      "id": "websocket-ws",
+      "category": "websocket",
+      "page": "/links/websocket/",
+      "feature": "new WebSocket()",
+      "target": "ws://__LAB_EXTERNAL_HOST__:38080/lab/ws",
+      "expected_status": 101,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "websocket-wss",
+      "category": "websocket",
+      "page": "/links/websocket/",
+      "feature": "new WebSocket()",
+      "target": "wss://__LAB_EXTERNAL_HOST__:38443/lab/ws",
+      "expected_status": 101,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "iframe-embedded",
+      "category": "iframe",
+      "page": "/links/iframe/",
+      "feature": "iframe[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/embedded.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "iframe-map",
+      "category": "iframe",
+      "page": "/links/iframe/",
+      "feature": "iframe[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/map.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "iframe-widget",
+      "category": "iframe",
+      "page": "/links/iframe/",
+      "feature": "iframe[src]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/widget.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "downloads-pdf",
+      "category": "downloads",
+      "page": "/links/downloads/",
+      "feature": "a[href] / Content-Disposition",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.pdf",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "downloads-docx",
+      "category": "downloads",
+      "page": "/links/downloads/",
+      "feature": "a[href] / Content-Disposition",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.docx",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "downloads-zip",
+      "category": "downloads",
+      "page": "/links/downloads/",
+      "feature": "a[href] / Content-Disposition",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.zip",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "downloads-exe",
+      "category": "downloads",
+      "page": "/links/downloads/",
+      "feature": "a[href] / Content-Disposition",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/downloads/sample.exe",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click"
+    },
+    {
+      "id": "fonts-woff",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "@font-face / src: url()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.woff",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "fonts-woff2",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "@font-face / src: url()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.woff2",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "fonts-ttf",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "@font-face / src: url()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.ttf",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "fonts-otf",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "@font-face / src: url()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.otf",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "fonts-stylesheet",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "link[rel=stylesheet]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/demo-fonts.css",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "background",
+      "method": "GET",
+      "trigger": "load"
+    },
+    {
+      "id": "fonts-preload",
+      "category": "fonts",
+      "page": "/links/fonts/",
+      "feature": "link[rel=preload][as=font]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/fonts/SourceCodePro-Regular.woff2",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "browser-hint"
+    },
+    {
+      "id": "forms-get",
+      "category": "forms",
+      "page": "/links/forms/",
+      "feature": "form[action]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/form",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "submit"
+    },
+    {
+      "id": "forms-post",
+      "category": "forms",
+      "page": "/links/forms/",
+      "feature": "form[action]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/form",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "POST",
+      "trigger": "submit"
+    },
+    {
+      "id": "forms-multipart",
+      "category": "forms",
+      "page": "/links/forms/",
+      "feature": "form[action]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/form",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "POST",
+      "trigger": "submit"
+    },
+    {
+      "id": "redirects-301-external",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/301/external/ok",
+      "expected_status": 301,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/301.html"
+    },
+    {
+      "id": "redirects-302-external",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/302/external/ok",
+      "expected_status": 302,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/302.html"
+    },
+    {
+      "id": "redirects-303-external",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/303/external/ok",
+      "expected_status": 303,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/303.html"
+    },
+    {
+      "id": "redirects-307-external",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/307/external/ok",
+      "expected_status": 307,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/307.html"
+    },
+    {
+      "id": "redirects-308-external",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/308/external/ok",
+      "expected_status": 308,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/308.html"
+    },
+    {
+      "id": "monitoring-redirect-gone",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "HTTP Location",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/lab/redirect/302/external/missing",
+      "expected_status": 302,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/lab/status/410",
+      "expected_final_status": 410
+    },
+    {
+      "id": "redirects-meta",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "meta[http-equiv=refresh]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/meta-redirect.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/meta.html"
+    },
+    {
+      "id": "redirects-meta-target",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "meta[http-equiv=refresh]",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/meta.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "redirect"
+    },
+    {
+      "id": "redirects-js",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "window.location.replace()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/js-redirect.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "final_target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/js.html"
+    },
+    {
+      "id": "redirects-js-target",
+      "category": "redirects",
+      "page": "/links/redirects/",
+      "feature": "window.location.replace()",
+      "target": "https://__LAB_EXTERNAL_HOST__:38443/fixtures/redirects/js.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "redirect"
+    },
+    {
+      "id": "ip-address-http",
+      "category": "ip-address",
+      "page": "/links/ip-address/",
+      "feature": "a[href] · IPv4",
+      "target": "http://__LAB_INTERNAL_HOST__:38080/fixtures/ip-address/http.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "ip_group": "internal"
+    },
+    {
+      "id": "ip-address-https",
+      "category": "ip-address",
+      "page": "/links/ip-address/",
+      "feature": "a[href] · IPv4",
+      "target": "https://__LAB_INTERNAL_HOST__:38443/fixtures/ip-address/https.html",
+      "expected_status": 200,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "ip_group": "internal"
+    },
+    {
+      "id": "ip-address-public",
+      "category": "ip-address",
+      "page": "/links/ip-address/",
+      "feature": "a[href] · IPv4",
+      "target": "https://1.1.1.1/cdn-cgi/trace",
+      "expected_status": null,
+      "scope": "external",
+      "visibility": "visible",
+      "method": "GET",
+      "trigger": "click",
+      "ip_group": "public"
+    }
+  ]
+}

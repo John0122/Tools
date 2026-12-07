@@ -1,18 +1,25 @@
 # Target Web 外链检测样例
 
-一个二级目录页，包含 12 个按 HTML 技术特征组织的分类页及 1 个 IP 地址链接分类页，共 13 类；演示使用真实资源和后端行为。
+一个二级目录页包含 12 个按 HTML 技术特征组织的分类页和 1 个 IP 地址链接分类页。监测样例按技术特征并入已有分类，演示使用真实资源和后端行为。
 
 ## 页面与样例
 
 - `/links/` 为二级目录；三级路径为 `/links/{navigation,javascript,css,images,media,api,websocket,iframe,downloads,fonts,forms,redirects,ip-address}/`。
 - 复用原有蓝灰主题、系统字体、深色模式与键盘焦点。目录使用列表，测试页使用章节、样例编号、技术标签和实际演示区域。
 - 所有 HTML 页面使用与首页一致的内嵌 SVG 标签页图标（Tabler `brand-feedly`，`#0d8e91`）；生成器的目录、分类与辅助页面模板统一输出 `link[rel=icon]` 的 `data:` URL，不新增网络资源请求。
-- 导航页用 4 个 `a[href]` 样例演示友情链接、外部文章、帮助导航和社交资料页。JavaScript 页加载外部 SDK、模块入口及其依赖。
+- 导航页用 `a[href]` 演示友情链接、外部文章、帮助导航和社交资料页，每轮同时提供 10 条监测样例。JavaScript 页加载外部 SDK、模块入口及其依赖。
 - 前 12 类的样例使用外链测试域名，表单提交地址、重定向入口及其最终目标均在该域名上。IP 分类通过内网与公网两个地址展示字面 IPv4 外链。
-- 每个指向网页的样例使用独立的 URL 路径和 HTML 文件，标题和正文说明该样例。4 个导航目标在 `/fixtures/navigation/`，HTTP 状态码、Meta Refresh 和 JavaScript 的 7 个最终页面在 `/fixtures/redirects/`。
-- 机器可读清单通过固定编号记录各样例的目标、触发方式与预期结果。跳转入口的 `target` 对应首跳，`final_target` 对应最终文档。
+- 每个指向有效网页的样例使用独立的 URL 路径和 HTML 文件。4 个基础导航目标在 `/fixtures/navigation/`，监测资料与公告在 `/fixtures/monitoring/`，7 个成功跳转的最终页面在 `/fixtures/redirects/`。
+- 机器可读清单通过固定编号记录各样例的目标、触发方式与预期结果。`targets` 索引按完整 `target` 地址和来源页归集所有样例编号。目录和分类卡片从该索引统计不同目标数，重复引用可在目录中展开。跳转入口的 `target` 对应首跳，`final_target` 对应最终地址。
 - 导航样例的 href 与脚本样例的 src 均可从原始 HTML 提取。交互请求的结果来自实际响应。
 - 三级页的资源访问链接和重定向入口设置 `target="_blank" rel="noopener"`，文件按浏览器下载行为处理。
+
+## 外链监测对照
+
+- 两轮共用主域名的 `/links/` 入口和 `/links/cases.json`。清单用 `round` 标识轮次，每轮 13 类共 67 条样例引用 61 个不同目标。每轮 12 条监测样例中，10 条在页面跳转分类，后台样式表在 CSS 分类，跳转失效样例在重定向分类。
+- 可达性对照包含正常资料、真实 404 和 410，以及固定的 302 跳至 410。软 404 的 HTTP 状态为 200，清单另用 `expected_health` 和 `expected_text` 记录错误正文。外部样式表的可见性为 `background`，隐藏导航为 `hidden`。
+- 上期活动简报仅第一轮有来源链接，开放日报名指南仅第二轮有来源链接。两份目标资料始终可访问。场馆开放时间与团体预约指南两轮都保留原链接，目标分别由 200 变为 404、由 404 恢复为 200。友情链接更换目标，固定地址的公告只更换正文。
+- `TARGET_WEB_MONITOR_ROUND` 只接受 1 或 2。首次默认 1，源码与离线升级优先保留前端当前轮次。每次部署从第一轮镜像文件开始。选择第二轮时覆盖目录、导航分类页、清单与公告，发布预约指南并撤下开放时间文件，再替换域名。
 
 ## IP 地址链接
 
@@ -20,7 +27,7 @@
 - “外站 IP 链接（内网）”使用 `TARGET_WEB_HOST`，HTTP 38080 和 HTTPS 38443 分别打开 `/fixtures/ip-address/http.html` 和 `/fixtures/ip-address/https.html`。“外站 IP 链接（公网）”固定为 `https://1.1.1.1/cdn-cgi/trace`，由生成器将完整 URL 写入 HTML 与清单。
 - 部署脚本检测默认路由的 IPv4，多网卡时支持 `--host`。证书和前端校验同一个裸 IPv4 地址，前端启动时将其写入静态页面与清单。
 - IP 页使用原生链接。公网目标点击时访问，清单中的 `expected_status` 为 null。
-- 清单共 55 条记录。IP 分类包含 2 条内网样例和 1 条公网样例，`ip_group` 分别为 `internal` 和 `public`。从主域名访问字面 IPv4 时，链接的 `scope` 为 `external`。
+- IP 分类包含 2 条内网样例和 1 条公网样例，`ip_group` 分别为 `internal` 和 `public`。从主域名访问字面 IPv4 时，链接的 `scope` 为 `external`。
 - 使用原生链接和既有章节、导航、主题；复用生成器与双容器结构，不引入额外依赖或代理接口。
 
 ## 服务端

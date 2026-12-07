@@ -20,7 +20,9 @@
 - 接口列表从后端 `/api` 加载，不硬编码模拟响应；使用同源相对路径发起真实请求。
 - 外链演示使用真实 `/lab/` 请求及 `fixtures/` 资源。表单通过原生 action 提交到外链测试域名，WebSocket 使用真实 WS/WSS 连接。HTTP 页面提供 WS 38080 与 WSS 38443，HTTPS 页面只启用 WSS。域名资源默认使用 HTTPS。
 - `../scripts/generate-link-pages.py` 是分类 HTML 与 `links/cases.json` 的生成来源，修改页面内容后同步生成产物；普通镜像构建不运行生成器。演示资源生成器与许可证见 `fixtures/SOURCES.md`。
-- 检测样例使用正常外部目标，重定向入口和落地页均使用外链测试域名。目录导航、面包屑和页面公共资源使用站内相对路径。
+- 13 个分类共用 `/links/cases.json`，顶层 `round` 标识巡检轮次。监测样例直接写入页面跳转、CSS 或重定向分类，沿用固定编号，`category` 和 `page` 对应实际来源。第二轮快照随镜像存放在公开目录外，选用后再注入部署域名。重定向入口和最终目标均使用外链测试域名。目录导航、面包屑和页面公共资源使用站内相对路径。
+- 每轮从 `cases` 生成 `targets` 索引，按完整 `target` 地址精确去重，同一目标按来源页保留全部样例编号。目录及分类卡片用本轮索引统计目标数，不同方法和触发方式由原样例记录保留。
+- 直接加载或经 `@import` 导入的外部样式表统一标为 `visibility=background`，隐藏导航标为 `visibility=hidden`。HTTP 状态写入 `expected_status`，软 404 用 `expected_health=soft-404` 和 `expected_text` 记录目标正文的判断依据。
 - 指向网页的外链样例使用独立的 URL 路径和 HTML 文档，页面标题与正文须对应样例。嵌入页和重定向的最终页遵循相同约定。分类页的导航样例和外部脚本地址直接写入 HTML。资源访问链接使用 `target="_blank" rel="noopener"` 在新标签页打开，文件沿用浏览器下载行为。
 - GET、HEAD、POST、PUT、PATCH、DELETE、OPTIONS 由浏览器直接发送；TRACE、CONNECT 经 `/api/invoke` 后端代发，并明确显示调用方式及目标状态。
 - 请求期间禁用重复发送，展示等待、失败、超时和重试状态；状态不能只用颜色表达。

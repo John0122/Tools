@@ -13,7 +13,10 @@ services:
     image: tools-target-web-frontend:${TARGET_WEB_IMAGE_TAG:?请通过 target_web.sh 启动或设置 TARGET_WEB_IMAGE_TAG}
     container_name: tools-target-web-frontend
     pull_policy: never
-    environment: *site-hosts
+    environment:
+      <<: *site-hosts
+      # 轮次决定导航页上的链接、目标可用性、公告正文及统一清单。
+      TARGET_WEB_MONITOR_ROUND: "${TARGET_WEB_MONITOR_ROUND:-1}"
     restart: unless-stopped
     depends_on:
       backend:

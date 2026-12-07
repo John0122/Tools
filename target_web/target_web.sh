@@ -22,6 +22,7 @@ upgrade 默认沿用已部署的 IP 与域名，--host 优先于 TARGET_WEB_HOST
 源码升级按 VERSION 构建，离线升级校验并导入当前包的镜像。
 TARGET_WEB_MAIN_HOST 配置主域名，默认 www.tools-tw-main.com。
 TARGET_WEB_LINKS_HOST 配置外链测试域名，默认 www.tools-tw-links.com。
+TARGET_WEB_MONITOR_ROUND 选择外链监测轮次 1 或 2，首次默认 1；upgrade 默认沿用当前轮次。
 IP 地址链接页使用宿主机 IPv4 和固定公网样例 https://1.1.1.1/cdn-cgi/trace。
 --no-build 仅用于 up，直接使用本地已有的两个镜像；完整构建需要本机 Go。
 源码部署使用 VERSION 中的镜像标签，可用 TARGET_WEB_IMAGE_TAG 覆盖。
@@ -124,6 +125,9 @@ case "$command" in
       printf '执行 ./target_web.sh up --host %s 使服务载入新证书。\n' "$host"
       exit 0
     fi
+    # 重建服务前校验轮次，输入错误时保留正在运行的实例。
+    TARGET_WEB_MONITOR_ROUND=$(sh "$ROOT/scripts/monitor-round.sh")
+    export TARGET_WEB_MONITOR_ROUND
     if [[ "$command" == upgrade ]]; then
       # 先检查地址并构建两个镜像。构建失败时，运行容器和现有证书都可以继续使用。
       printf '%s\n' "$host" | LC_ALL=C awk -f "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" || die "不是有效的 IPv4 地址：$host"
@@ -136,7 +140,7 @@ case "$command" in
     compose up -d --no-build --force-recreate --remove-orphans --wait --wait-timeout 60
     # 默认展示域名入口，宿主机 IP 同时用于域名解析和页面中的 IP 样例。
     printf '\n主站 HTTPS https://%s:38443/\n主站 HTTP http://%s:38080/\n' "$TARGET_WEB_MAIN_HOST" "$TARGET_WEB_MAIN_HOST"
-    printf '主站外链测试目录 https://%s:38443/links/\n' "$TARGET_WEB_MAIN_HOST"
+    printf '主站外链测试目录（第 %s 轮） https://%s:38443/links/\n' "$TARGET_WEB_MONITOR_ROUND" "$TARGET_WEB_MAIN_HOST"
     printf '外链测试目标 https://%s:38443/fixtures/landing.html\n' "$TARGET_WEB_LINKS_HOST"
     printf '请在访问设备上将这两个域名解析到 %s。\n' "$host"
     printf '自签名证书会触发浏览器信任提示；可使用以下命令校验：\n'

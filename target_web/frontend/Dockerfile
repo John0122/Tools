@@ -16,5 +16,8 @@ COPY --chmod=755 entrypoint/25-link-lab.sh /docker-entrypoint.d/25-link-lab.sh
 # IP 与域名校验器只在启动时读取，不放入静态公开目录。
 COPY entrypoint/ip-origin.awk /docker-entrypoint.d/ip-origin.awk
 COPY entrypoint/site-domains.sh /etc/nginx/site-domains.sh
+# 轮次快照在启动时选用，域名占位符随后与正常页面一起替换。
+COPY entrypoint/monitor-round.sh /etc/nginx/monitor-round.sh
+COPY monitoring-round-2/ /etc/nginx/monitoring-round-2/
 COPY html/ /usr/share/nginx/html/
 EXPOSE 8080 8443

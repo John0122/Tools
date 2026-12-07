@@ -127,9 +127,12 @@ prepare_frontend() {
   mkdir -p "$CONTEXT_DIR/frontend/html" "$CONTEXT_DIR/frontend/nginx" "$CONTEXT_DIR/frontend/entrypoint"
   cp "$ROOT/frontend/index.html" "$CONTEXT_DIR/frontend/html/"
   cp -R "$ROOT/frontend/css" "$ROOT/frontend/js" "$ROOT/frontend/links" "$ROOT/frontend/fixtures" "$CONTEXT_DIR/frontend/html/"
+  # 第二轮只包含与第一轮不同的文件，独立于公开目录装入镜像。
+  cp -R "$ROOT/frontend/monitoring-round-2" "$CONTEXT_DIR/frontend/"
   cp "$ROOT/frontend/nginx/"*.conf "$ROOT/frontend/nginx/"*.template "$CONTEXT_DIR/frontend/nginx/"
   # 启动脚本、IP 与域名校验器共同进入运行镜像，均不公开为静态资源。
   cp "$ROOT/frontend/docker-entrypoint.d/25-link-lab.sh" \
+    "$ROOT/scripts/monitor-round.sh" \
     "$ROOT/frontend/docker-entrypoint.d/ip-origin.awk" \
     "$ROOT/frontend/docker-entrypoint.d/site-domains.sh" "$CONTEXT_DIR/frontend/entrypoint/"
 }
